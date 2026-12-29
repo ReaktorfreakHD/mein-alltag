@@ -9,7 +9,7 @@ Persönlicher Alltagsplaner für den Home-Bildschirm: Aufgaben, Kalender, Listen
 ## Aufbau
 
 - `quelle/`: Quelltext
-- `bauen.py`: setzt daraus `docs/` zusammen (`python3 bauen.py`)
-- `docs/`: fertige App, dieser Ordner wird bereitgestellt
+- `bauen.py`: setzt daraus die fertige App zusammen (`python3 bauen.py`)
+- `index.html`, `sw.js`, `manifest.webmanifest`, `bild/`, `schrift/`: fertige App, nicht von Hand ändern
 
 Schrift: Red Hat Display und Red Hat Text, SIL Open Font License, siehe `schrift/OFL.txt`.
