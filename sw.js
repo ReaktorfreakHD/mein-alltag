@@ -1,6 +1,6 @@
 /* Legt die App-Dateien auf dem Gerät ab, damit sie ohne Internet startet.
    Deine Einträge kommen hier nicht vor: Sie liegen in der Datenbank auf dem Gerät. */
-const FASSUNG='mein-alltag-798f0adab570',DATEIEN=["./", "bild/icon-180.png", "bild/icon-192.png", "bild/icon-512.png", "schrift/display-ext.woff2", "schrift/display.woff2", "schrift/text-ext.woff2", "schrift/text.woff2", "manifest.webmanifest"];
+const FASSUNG='mein-alltag-2d001d9b7f1d',DATEIEN=["./", "bild/icon-180.png", "bild/icon-192.png", "bild/icon-512.png", "schrift/display-ext.woff2", "schrift/display.woff2", "schrift/text-ext.woff2", "schrift/text.woff2", "manifest.webmanifest"];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const c=await caches.open(FASSUNG);
   await Promise.all(DATEIEN.map(async u=>{const r=await fetch(new Request(u,{cache:'reload'}));if(!r.ok||r.redirected)throw Error(u);

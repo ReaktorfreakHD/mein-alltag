@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OEO5sxPe1xxbJyM57rM5Aza/jBx2yRk/cLX5OCSXCbI='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KTuwbq2b2xXf2tbIclUmPa/zhUee6F56bpe51LE/ayA='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Mein Alltag</title>
 <meta name="description" content="Persönlicher Alltagsplaner, der ohne Internet läuft und alles nur auf dem eigenen Gerät speichert.">
 <meta name="robots" content="noindex">
@@ -928,7 +928,8 @@ function arten(){const u=get('urlaub')||{},a=(Array.isArray(u.arten)?u.arten:[])
   const n=[...Object.keys(u.d||{}).filter(k=>u.d[k]!=null),...of('abw').map(x=>x.art)].filter(k=>KZ.test(k||'')),l=a.length?a:n.length&&!n.some(k=>ARTEN.some(z=>z.k===k))?[]:ARTEN.slice();
   for(const k of n)if(!l.some(x=>x.k===k))l.push({k,t:k.toUpperCase(),e:'t'});return l}
 const artVon=k=>arten().find(x=>x.k===k),std=k=>artVon(k)?.e==='h',urlName=t=>/urlaub/i.test(t)?t:`Urlaub (${t})`;
-const einh=(e,n)=>e==='h'?n===1?'Stunde':'Stunden':n===1?'Tag':'Tage',mengeE=(e,n)=>`${n0.format(n)} ${einh(e,n)}`,menge=(k,n)=>mengeE(std(k)?'h':'t',n);
+/* Heißt eine Art schon wie ihre Einheit („Stunden“), steht das Wort nur einmal da */
+const gleich=(t,e)=>String(t).trim().toLowerCase()===einh(e).toLowerCase(),einh=(e,n)=>e==='h'?n===1?'Stunde':'Stunden':n===1?'Tag':'Tage',mengeE=(e,n)=>`${n0.format(n)} ${einh(e,n)}`,menge=(k,n)=>mengeE(std(k)?'h':'t',n);
 const weg=k=>r2(sum(of('abw').filter(x=>x.art===k),x=>+x.n||0)),uebrig=k=>{const b=get('urlaub')?.d?.[k];return b==null?null:r2(+b-weg(k))};
 /* Arbeitstage: Montag bis Freitag ohne bundesweite Feiertage */
 function ostern(y){const a=y%19,b=y/100|0,c=y%100,d=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,e=(32+2*(b%4)+2*(c/4|0)-d-c%4)%7,f=d+e-7*((a+11*d+22*e)/451|0)+114;return new Date(y,(f/31|0)-1,f%31+1)}
@@ -938,7 +939,7 @@ const zeit=x=>{const a=pd(x.date),b=pd(x.end);return !a?'':b&&b>a?`${short(a)} b
 V.urlaub=()=>{const R=arten().map(x=>[x.k,esc(x.t),uebrig(x.k),x.e]),da=R.filter(x=>x[2]!=null),summe=e=>{const l=da.filter(x=>x[3]===e);return l.length&&mengeE(e,r2(sum(l,x=>x[2])))},t=iso(day0()),all=of('abw'),l=all.filter(x=>(x.end||x.date)>=t).sort((a,b)=>a.date.localeCompare(b.date)),v=all.filter(x=>(x.end||x.date)<t).sort((a,b)=>b.date.localeCompare(a.date));
   const line=x=>row(x,[zeit(x),esc(x.note||'')].filter(Boolean).join('<br>'),menge(x.art,+x.n||0));
   return {head:hero(da.length?`${[summe('t'),summe('h')].filter(Boolean).map(s=>s.replace(' ','\u00a0')).join(' und ')} übrig`:'Wie viel Urlaub hast du noch?',da.length?'Eingetragener Urlaub ist hier schon abgezogen.':'Trag einmal ein, was du noch hast. Danach trägst du nur noch deinen Urlaub ein, abgezogen wird automatisch.',`<div class="btns">${da.length?`${go('abw','Urlaub eintragen')}<button class="go alt" data-do="edit" data-id="urlaub" data-v="rest">Rest ändern</button>`:'<button class="go" data-do="edit" data-id="urlaub" data-v="rest">Resturlaub eintragen</button>'}</div>`),
-  body:sec('Noch übrig',`<div class="frei" style="--n:${R.length===4?2:Math.min(3,R.length)}">${R.map(([k,t,n,e])=>`<button data-do="edit" data-id="urlaub" data-v="rest" aria-label="${t}: ${n==null?'noch nicht eingetragen':menge(k,n)}, ändern"><b>${t}</b><span class="num ${n<0?'neg':''}">${n==null?'–':n0.format(n).replace('-','−')}</span><small>${einh(e,n)}</small></button>`).join('')}</div><button class="add" data-do="edit" data-id="urlaub" data-v="arten">Arten ändern</button>`)
+  body:sec('Noch übrig',`<div class="frei" style="--n:${R.length===4?2:Math.min(3,R.length)}">${R.map(([k,t,n,e])=>`<button data-do="edit" data-id="urlaub" data-v="rest" aria-label="${t}: ${n==null?'noch nicht eingetragen':menge(k,n)}, ändern"><b>${t}</b><span class="num ${n<0?'neg':''}">${n==null?'–':n0.format(n).replace('-','−')}</span><small>${gleich(t,e)?'&nbsp;':einh(e,n)}</small></button>`).join('')}</div><button class="add" data-do="edit" data-id="urlaub" data-v="arten">Arten ändern</button>`)
   +scanBox()+`<div class="cols">`+sec('Geplanter Urlaub',list(l.map(line),'Noch kein Urlaub eingetragen.')+add('abw','Urlaub eintragen'))
   +(v.length?sec('Schon vorbei',list(v.slice(0,S.all?300:5).map(line))+(v.length>5?`<button class="add" data-do="all">${S.all?'Weniger anzeigen':`Alle ${v.length} anzeigen`}</button>`:'')):'')+`</div>`}};
 V.vorlagen=()=>{const a=of('tpl').sort((x,y)=>x.name.localeCompare(y.name,'de'));
@@ -990,7 +991,7 @@ Object.assign(F,{
 });
 const masken={
   konten:()=>['Konten',[['k1','Konto für Gehalt und Fixkosten','text',{ph:'Hauptkonto',max:40}],['k2','Konto für den Alltag','text',{ph:'Alltagskonto',max:40}]],{nodel:1,title:'Namen deiner Konten',save:(x,v)=>setCfg(v)}],
-  rest:()=>['Resturlaub',arten().map(x=>[x.k,`${esc(x.t)}, ${einh(x.e)}`,'money',{empty:1,ph:'0',plain:1}]),{nodel:1,title:'Was hast du noch übrig?',hint:'Trag ein, was gerade noch da ist. Halbe Tage gehen auch, zum Beispiel 4,5.',save:async(x,v)=>{const p=Object.fromEntries(arten().map(a=>a.k).filter(k=>v[k]!==x[k]).map(k=>[k,r2(v[k]+weg(k))]));if(Object.keys(p).length&&await merge('urlaub',{kind:'urlaub'},{d:p}))toast('Resturlaub gespeichert')}}],
+  rest:()=>['Resturlaub',arten().map(x=>[x.k,gleich(x.t,x.e)?esc(x.t):`${esc(x.t)}, ${einh(x.e)}`,'money',{empty:1,ph:'0',plain:1}]),{nodel:1,title:'Was hast du noch übrig?',hint:'Trag ein, was gerade noch da ist. Halbe Tage gehen auch, zum Beispiel 4,5.',save:async(x,v)=>{const p=Object.fromEntries(arten().map(a=>a.k).filter(k=>v[k]!==x[k]).map(k=>[k,r2(v[k]+weg(k))]));if(Object.keys(p).length&&await merge('urlaub',{kind:'urlaub'},{d:p}))toast('Resturlaub gespeichert')}}],
   arten:()=>['Arten',[0,1,2,3].flatMap(i=>[['t'+i,`${i+1}. Name`,'text',{half:1,max:20,more:i>1}],['e'+i,'Zählt in','sel',{half:1,o:[['t','Tagen'],['h','Stunden']],def:'t',more:i>1}]]),{nodel:1,title:'Welche Arten hast du?',hint:'Zum Beispiel Urlaub, Sonderurlaub oder Überstunden. Lass ein Feld leer, um eine Art zu entfernen.',
     fix:v=>{const a=arten();for(let i=0;i<4;i++)if(a[i]&&!v['t'+i]&&of('abw').some(x=>x.art===a[i].k))return [`Für ${a[i].t} ist noch Urlaub eingetragen. Lösch ihn zuerst.`,'t'+i];if(![0,1,2,3].some(i=>v['t'+i]))return ['Trag mindestens eine Art ein.','t0']},
     save:async(x,v)=>{const alt=arten(),l=[0,1,2,3].map(i=>({k:alt[i]?.k||'a'+zufall(),t:v['t'+i],e:v['e'+i]})).filter(a=>a.t).concat(alt.slice(4)),d=Object.fromEntries(alt.filter(a=>!l.some(b=>b.k===a.k)).map(a=>[a.k,null]));
@@ -1264,6 +1265,6 @@ else los();
 }
 
 </script>
-<!-- mein-alltag-798f0adab570 -->
+<!-- mein-alltag-2d001d9b7f1d -->
 </body>
 </html>
