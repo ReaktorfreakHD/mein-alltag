@@ -9,8 +9,8 @@ const scanBox=()=>{const a=scans();return sec('Scannen',`<div class="areas zwei"
 V.archiv=()=>{const all=scans(),f=SART[S.art]&&all.some(x=>x.art===S.art)?S.art:'',a=all.filter(x=>!f||x.art===f),Y=[...new Set(a.map(x=>+x.y))];
   return {head:hero(all.length?`${pl(all.length,'Scan','Scans')} im Archiv`:'Dein Archiv ist noch leer',all.length?'Nach Monat sortiert. Tippe auf ein Blatt, um es groß zu sehen.':'Fotografiere einen Urlaubsantrag oder Stundenzettel. Er liegt dann hier unter dem passenden Monat.',`<div class="btns"><button class="go" data-do="scan" data-id="antrag">Urlaubsantrag scannen</button><button class="go alt" data-do="scan" data-id="zettel">Stundenzettel scannen</button></div>`),
   tool:new Set(all.map(x=>x.art)).size>1?`<div class="box"><div class="chips filter" style="margin-top:0">${[['','Alle'],['antrag',SART.antrag[1]],['zettel',SART.zettel[1]]].map(([k,t])=>`<button class="chip" data-do="art" data-id="${k}" aria-pressed="${k===f}">${t}</button>`).join('')}</div></div>`:'',
-  body:Y.map(y=>sec(String(y),`<div class="akte">${a.filter(x=>+x.y===y).map(x=>`<button data-do="show" data-id="${esc(x.id)}"><span><img ${bild(x.klein||x.bild)} alt=""></span><b>${MON[x.m-1]||'Ohne Monat'}</b><small>${[SART[x.art]?.[0]||'Scan',esc(x.note||'')].filter(Boolean).join(', ')}</small></button>`).join('')}</div>`)).join('')}};
-$('app').addEventListener('error',e=>{if(e.target.matches?.('.akte img,.mini img'))e.target.remove()},true);
+  body:Y.map(y=>sec(String(y),`<div class="akte">${a.filter(x=>+x.y===y).map(x=>`<button data-do="show" data-id="${esc(x.id)}"><span><img ${bild(x.klein||x.bild)} alt=""></span><b>${MON[x.m-1]||'Ohne Monat'}</b><small>${[SART[x.art]?.[0]||'Scan',esc(x.note||'')].filter(Boolean).join(', ')}</small></button>`).join('')}</div>`)).join('')+packBox(`scan:${f}`,a.length)}};
+$('app').addEventListener('error',e=>{if(e.target.matches?.('.akte img,.mini img,.akt img'))e.target.remove()},true);
 
 /* ---------- Bild bearbeiten: Blatt finden, gerade ziehen, aufhellen ---------- */
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
@@ -75,16 +75,16 @@ F.scan=['Scan',[['art','Was ist es?','seg',{o:opt(SART).map(([k,v])=>[k,v[0]]),s
 $('cam').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('Das Foto wird vorbereitet.');
   let src;try{src=await loadPic(f)}catch(_){return toast('Dieses Bild lässt sich nicht öffnen. Mach ein neues Foto oder nimm ein JPG.')}
   $('toast').hidden=true;if(dlg.open)dlg.close();scanForm(src,camArt)});
-function scanForm(src,art){const t=day0(),d=art==='zettel'&&t.getDate()<=10?at(-1):t;let q=findPage(src),hell=true;
-  open('scan',{m:d.getMonth()+1,y:d.getFullYear()},{title:`${SART[art][0]} scannen`,save(){},hold:async v=>{
-    await new Promise(r=>setTimeout(r,40));let bild,klein='';
-    try{const c=flat(src,q,hell);bild=await bilder.upload(await jpg(c,.82));try{klein=await bilder.upload(await jpg(shrink(shrink(c,900),420),.8))}catch(_){}}
+function scanForm(src,art){const st=art==='steuer',jahr=+S.steuer||new Date().getFullYear(),t=day0(),d=art==='zettel'&&t.getDate()<=10?at(-1):t;let q=findPage(src),hell=true;
+  open(st?'beleg':'scan',st?{}:{m:d.getMonth()+1,y:d.getFullYear()},{title:st?`Beleg für ${jahr} scannen`:`${SART[art][0]} scannen`,save(){},hold:async v=>{
+    await new Promise(r=>setTimeout(r,40));let bild,klein='',gr=0;
+    try{const c=flat(src,q,hell);const g=await jpg(c,.82);gr=g.size;bild=await bilder.upload(g);try{klein=await bilder.upload(await jpg(shrink(shrink(c,900),420),.8))}catch(_){}}
     catch(e){return e?.code==='quota_exceeded'?'Auf dem Gerät ist kein Platz mehr. Lösche alte Scans und versuch es dann noch einmal.':'Das Bild konnte nicht gespeichert werden. Es ist noch da, tippe gleich noch einmal auf Speichern.'}
-    const x={kind:'scan',art,m:v.m,y:v.y,note:v.note||'',bild,klein,at:Date.now()};x.name=scanName(x);
-    make(x).then(id=>id?toast(`${x.name} gespeichert`,()=>bin(id)):[bild,klein].forEach(i=>i&&bilder.delete(i).catch(()=>{})));return ''}});
+    const x=st?{kind:'steuer',y:jahr,cat:v.cat,name:v.name||'',note:v.note||'',upd:Date.now(),anh:[{a:'b',id:bild,klein,n:'',s:gr}]}:{kind:'scan',art,m:v.m,y:v.y,note:v.note||'',bild,klein,at:Date.now()};if(!st)x.name=scanName(x);
+    make(x).then(id=>id?toast(`${x.name||'Beleg'} gespeichert`,()=>st?kill(id).then(()=>frei([bild,klein])):bin(id)):[bild,klein].forEach(i=>i&&bilder.delete(i).catch(()=>{})));return ''}});
   const box=document.createElement('div');box.className='scan';
   box.innerHTML=`<div class="blatt"><canvas></canvas><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="zu" fill-rule="evenodd"/><path class="rand" vector-effect="non-scaling-stroke"/></svg>${['oben links','oben rechts','unten rechts','unten links'].map((n,i)=>`<button type="button" class="ecke" data-i="${i}" aria-label="Ecke ${n}, mit den Pfeiltasten verschieben"></button>`).join('')}<canvas class="lupe" width="220" height="220" hidden></canvas></div><p class="tipp">Liegen die Punkte auf den Ecken vom Blatt? Sonst zieh sie dorthin.</p><div class="chips"><button type="button" class="chip" data-s="dreh">Drehen</button><button type="button" class="chip" data-s="voll">Ganzes Foto</button><button type="button" class="chip" data-s="hell">Aufhellen</button></div>`;
-  form.querySelector('[data-f=y]').after(box);const blatt=box.firstElementChild,[cn,lupe]=box.querySelectorAll('canvas'),ecken=[...box.querySelectorAll('.ecke')],[zu,rand]=box.querySelectorAll('path');
+  form.querySelector(st?'[data-f=cat]':'[data-f=y]').after(box);if(st)document.activeElement?.blur();const blatt=box.firstElementChild,[cn,lupe]=box.querySelectorAll('canvas'),ecken=[...box.querySelectorAll('.ecke')],[zu,rand]=box.querySelectorAll('path');
   const pic=()=>{const k=shrink(shrink(src,1400),1000),x=c2(k);if(hell)x.putImageData(bleach(x.getImageData(0,0,k.width,k.height)),0,0);cn.width=k.width;cn.height=k.height;cn.getContext('2d').drawImage(k,0,0);blatt.style.setProperty('--r',src.width/src.height);box.querySelector('[data-s=hell]').setAttribute('aria-pressed',hell)};
   const pts=()=>{const p=q.map(([x,y])=>`${x*100} ${y*100}`).join('L');rand.setAttribute('d',`M${p}Z`);zu.setAttribute('d',`M0 0H100V100H0ZM${p}Z`);ecken.forEach((e,i)=>{e.style.left=q[i][0]*100+'%';e.style.top=q[i][1]*100+'%'})};
   const move=(i,x,y)=>{const n=q.map(p=>[...p]);n[i]=[Math.min(1,Math.max(0,x)),Math.min(1,Math.max(0,y))];if(convex(n)){q=n;pts()}};
@@ -119,6 +119,6 @@ view.addEventListener('click',async e=>{if(e.target===view)return view.close();c
   if(w==='zoom'){const box=b.parentElement,r=b.getBoundingClientRect(),px=e.detail?(e.clientX-r.left)/r.width:.5,py=e.detail?(e.clientY-r.top)/r.height:.2,g=box.classList.toggle('gross');b.setAttribute('aria-label',g?'Verkleinern':'Vergrößern');if(g){box.scrollLeft=px*box.scrollWidth-box.clientWidth/2;box.scrollTop=py*box.scrollHeight-box.clientHeight/2}return}
   if(w==='save'){if(!teil)return;b.disabled=true;let f;try{f=await teil()}catch(er){b.disabled=false;view.close();return toast('Die Datei lässt sich nicht öffnen.')}
     if(await abgeben(f)==='tippen'){view.close();toast('Die Datei ist bereit.',()=>abgeben(f),'Teilen',6e4)}b.disabled=false;return}
-  view.close();if(w==='edit'&&x)open('scan',x);if(w==='del')bin(id)});
+  view.close();if(w==='edit'&&x)open(x.kind,x);if(w==='del')bin(id)});
 view.addEventListener('close',()=>{teil=null;pdfZu();view.replaceChildren()});
 Object.assign(DO,{show,art(k){S.art=k;draw()},scan(k){camArt=k;$('cam').click()}});

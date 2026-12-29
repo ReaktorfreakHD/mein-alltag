@@ -41,11 +41,12 @@ function bild(id){if(!bildDa(id))return '';const u=urls.get(id);if(typeof u==='s
 
 /* ---------- Dateien teilen und sichern ---------- */
 const HANDY=matchMedia('(pointer:coarse)').matches&&!!navigator.canShare;
-/* 'ok', 'weg' = abgebrochen, 'tippen' = das iPhone will dafür einen frischen Fingertipp */
-async function abgeben(f){
-  if(HANDY&&navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return 'ok'}catch(e){if(e?.name==='AbortError')return 'weg';if(e?.name==='NotAllowedError')return 'tippen'}
+/* 'ok', 'weg' = abgebrochen, 'nein' = mehrere Dateien gehen hier nicht auf einmal, 'tippen' = das iPhone will dafür einen frischen Fingertipp */
+async function abgeben(f){const l=[].concat(f);f=l[0];
+  if(HANDY&&navigator.canShare({files:l}))try{await navigator.share({files:l});return 'ok'}catch(e){if(e?.name==='AbortError')return 'weg';if(e?.name==='NotAllowedError')return 'tippen'}
+  if(l.length>1)return 'nein';
   const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);return 'ok'}
-async function ausgeben(f,fertig,ok){const r=await abgeben(f);if(r==='ok')return ok?.();if(r==='tippen')toast(fertig,()=>ausgeben(f,fertig,ok),HANDY?'Speichern':'Herunterladen',6e4)}
+async function ausgeben(f,fertig,ok,knopf=HANDY?'Speichern':'Herunterladen',sonst){const r=await abgeben(f);if(r==='ok')return ok?.();if(r==='nein')return sonst?.();if(r==='tippen')toast(fertig,()=>ausgeben(f,fertig,ok,knopf,sonst),knopf,6e4);else $('toast').hidden=true}
 const alsText=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b)});
 const alsDatei=s=>{const m=/^data:([\w.+-]+\/[\w.+-]+);base64,/.exec(String(s||'').slice(0,160));if(!m)return null;try{const t=atob(s.slice(m[0].length)),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return new Blob([u],{type:m[1]})}catch(e){return null}};
 /* Sicherung: alle Einträge, Bilder und Dateien in einer JSON-Datei. Jede Datei steht in einer eigenen Zeile,

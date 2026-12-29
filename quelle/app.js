@@ -47,7 +47,7 @@ const when=d=>`<span class="when ${diff(d)<=0?'now':''}">${rel(d)}</span>`;
 const monday=d=>plus(d,-((d.getDay()+6)%7));
 
 /* ---------- Daten ---------- */
-let docs=null, raw=new Map(), col=null, note='', S={off:0,som:0,q:'',cal:0,day:'',cat:'',list:'',k:'',all:false,aq:'',anote:''};
+let docs=null, raw=new Map(), col=null, note='', S={off:0,som:0,q:'',cal:0,day:'',cat:'',list:'',k:'',all:false,aq:'',anote:'',steuer:''};
 const MONEY={in:1,fix:1,move:1,save:1};
 function norm(id,d){const x={...d,id,name:String(d.name??'')};
   if(MONEY[d.kind]){x.amount=Math.max(0,+d.amount||0);x.every=[1,3,6,12].includes(+d.every)?+d.every:1;x.month=Math.min(12,Math.max(1,+d.month||1));x.day=Math.min(31,Math.max(0,+d.day||0));x.cat=String(d.cat??'')}
@@ -253,14 +253,14 @@ function set(id,html){if(prev[id]===html)return;const box=$(id),f=document.activ
   if(s)[...box.querySelectorAll('[data-do]')].find(n=>n.dataset.do===s.do&&n.dataset.id===s.id&&n.dataset.v===s.v)?.focus({preventScroll:true})}
 function draw(){const k=tab(),a=AREA[k],top=UNTER[a]||a;
   document.querySelectorAll('nav a').forEach(n=>n.hash==='#'+(TABS[top]?.[0]?.[0]||top)?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
-  set('wo',UNTER[a]?`<a href="#${UNTER[a]}">${CL}${WO[UNTER[a]]}</a>`:WO[a]);status();
+  set('wo',k==='steuern'&&S.steuer?`<button data-do="steuer" data-id="">${CL}Steuern</button>`:UNTER[a]?`<a href="#${UNTER[a]}">${CL}${WO[UNTER[a]]}</a>`:WO[a]);status();
   if(!docs){if($('wait')&&note)$('wait').textContent=note;return}
   const v=V[k](),t=TABS[a]||[];
   set('head',v.head);set('sub',t.length?`<div class="in tabs">${t.map(([h,n])=>`<a href="#${h}" ${h===k?'aria-current="page"':''}>${typeof n==='function'?n():n}</a>`).join('')}</div>`:'');
   set('tool',v.tool||'');set('body',v.body);
   for(const [i,n] of [['q-note','q'],['q-know','k'],['q-anote','aq']])if($(i)&&$(i).value!==S[n])$(i).value=S[n]}
 function edges(){const p=document.querySelector('.tabs');if(p){p.classList.toggle('l',p.scrollLeft>4);p.classList.toggle('r',p.scrollLeft+p.clientWidth<p.scrollWidth-4)}}
-function route(){Object.assign(S,{day:'',list:'',all:false,anote:''});draw();scrollTo(0,0);const a=document.querySelector('.tabs [aria-current]');if(a){const p=a.parentElement;p.scrollLeft=a.offsetLeft-p.offsetLeft-(p.clientWidth-a.offsetWidth)/2}edges()}
+function route(){Object.assign(S,{day:'',list:'',all:false,anote:'',steuer:''});draw();scrollTo(0,0);const a=document.querySelector('.tabs [aria-current]');if(a){const p=a.parentElement;p.scrollLeft=a.offsetLeft-p.offsetLeft-(p.clientWidth-a.offsetWidth)/2}edges()}
 
 /* ---------- Eingabemasken ---------- */
 const opt=o=>Object.entries(o);
@@ -295,7 +295,7 @@ const val=x=>typeof x==='function'?x():x;
 let E_=null; /* offene Eingabe: {k,x,id,save,del} */
 function control([k,label,type,o={}]){const id='f-'+k,c=[o.half&&'half',o.large&&'large',o.tall&&'tall'].filter(Boolean).join(' '),ph=o.ph?` placeholder="${esc(o.ph)}"`:'';
   if(type==='seg')return `<fieldset data-f="${k}"><legend>${label}</legend><div class="seg">${o.o.map(([v,t])=>`<label><input type="radio" name="${id}" id="${id}-${v}" value="${v}">${t}</label>`).join('')}</div></fieldset>`;
-  if(type==='anh')return anhFeld();
+  if(type==='anh')return anhFeld(o);
   if(type==='check')return `<label class="check" data-f="${k}"><input type="checkbox" id="${id}">${label}</label>`;
   const inner=type==='sel'?`<select id="${id}">${val(o.o).map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`
     :type==='area'?`<textarea id="${id}" maxlength="20000"${ph}></textarea>`
@@ -336,12 +336,12 @@ form.addEventListener('submit',async ev=>{ev.preventDefault();const {k,x,id}=E_,
     if(!t)return dlg.close();b.forEach(x=>x.disabled=false);go.textContent='Speichern';return fail(t)}
   const E=E_;dlg.close();
   if(E.save)return E.save(d);if(o.save)return o.save(x,d);
-  const nm=d.name||x.name||'Notiz';
+  const nm=d.name||x.name||t;
   /* nur geänderte Felder schreiben, damit Änderungen aus einem anderen Fenster bleiben */
   if(id){const p=Object.fromEntries(Object.entries(d).filter(([n,y])=>JSON.stringify(y)!==JSON.stringify(x[n])));if(Object.keys(p).some(n=>n!=='upd'))change(id,p,o.ok?o.ok(x):`${nm} geändert`)}
   else{const nid=await make({kind:k,...EXTRA[k]?.(x),...d});if(nid)toast(`${nm} eingetragen`,()=>kill(nid))}});
 form.addEventListener('click',e=>{const a=e.target.closest('[data-x]')?.dataset.x;if(!a)return;if(a==='more'){unfold();return}const E=E_;dlg.close();
-  if(a==='del')E.del?E.del():remove(E.id,`${E.x.name||'Notiz'} gelöscht`)});
+  if(a==='del')E.del?E.del():remove(E.id,`${E.x.name||F[E.k][0]} gelöscht`)});
 dlg.addEventListener('click',e=>{if(e.target===dlg&&!form.querySelector('textarea'))dlg.close()});
 dlg.addEventListener('close',()=>{const ids=E_?.ids;E_=null;if(ids?.size)setTimeout(()=>frei([...ids]),9000)});
 dlg.addEventListener('cancel',e=>{if(E_?.busy)e.preventDefault()});

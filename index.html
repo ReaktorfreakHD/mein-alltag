@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-P8S6LzxZXXhctPtI4aBguHYjllBWHeCusmmKfolmKE8='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-fdO4ZgSw1QBMsdOXHDxvrtRhJahTL/gTiMyp4RI4sqI='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Mein Alltag</title>
 <meta name="description" content="Persönlicher Alltagsplaner, der ohne Internet läuft und alles nur auf dem eigenen Gerät speichert.">
 <meta name="robots" content="noindex">
@@ -59,7 +59,7 @@ a{color:inherit}
 /* Kopf */
 #top,#head{background:var(--head);color:var(--ht)}
 #top .in{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:48px;font-size:15px;color:var(--hs)}
-#wo{font-weight:700}#wo a{display:inline-flex;align-items:center;gap:9px;min-height:44px;text-decoration:none}
+#wo{font-weight:700}#wo :is(a,button){display:inline-flex;align-items:center;gap:9px;min-height:44px;text-decoration:none;font-weight:700}
 #wo svg{width:8px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #state{text-align:right;font-size:14px}#state.bad{position:fixed;top:8px;right:12px;z-index:9;padding:9px 14px;border-radius:10px;background:var(--go);color:#fff;font-weight:700}
 #head{padding-block:4px 26px}
@@ -258,6 +258,13 @@ a{color:inherit}
 .seiten{display:grid;gap:10px;padding:10px;width:100%}.seiten.weit{width:210%}
 .seiten>div{background:#fff;box-shadow:0 1px 4px #0003}.seiten canvas{display:block;width:100%;height:100%}
 
+/* Steuern: Jahre und Unterlagen */
+.jahre b{font:700 24px/1.1 "Red Hat Display",system-ui,sans-serif}.jahre button{min-height:108px}
+.akt .row{grid-template-columns:46px minmax(0,1fr) auto;gap:2px 14px;min-height:66px}.akt .row:not(:has(>i)){grid-template-columns:minmax(0,1fr) auto auto}
+.akt .row>i{display:grid;place-items:center;width:46px;height:50px;border-radius:8px;background:var(--tint);overflow:hidden}
+.akt img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.akt i svg{width:24px;height:24px;fill:none;stroke:var(--hot);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
 /* Wasser, Texte, Farben */
 .water{display:flex;align-items:center;gap:8px;min-height:62px;border-bottom:1px solid var(--line)}
 .water span{flex:1}.water b{display:block;font-weight:500}.water small{font-size:14px;color:var(--soft)}
@@ -449,7 +456,7 @@ const when=d=>`<span class="when ${diff(d)<=0?'now':''}">${rel(d)}</span>`;
 const monday=d=>plus(d,-((d.getDay()+6)%7));
 
 /* ---------- Daten ---------- */
-let docs=null, raw=new Map(), col=null, note='', S={off:0,som:0,q:'',cal:0,day:'',cat:'',list:'',k:'',all:false,aq:'',anote:''};
+let docs=null, raw=new Map(), col=null, note='', S={off:0,som:0,q:'',cal:0,day:'',cat:'',list:'',k:'',all:false,aq:'',anote:'',steuer:''};
 const MONEY={in:1,fix:1,move:1,save:1};
 function norm(id,d){const x={...d,id,name:String(d.name??'')};
   if(MONEY[d.kind]){x.amount=Math.max(0,+d.amount||0);x.every=[1,3,6,12].includes(+d.every)?+d.every:1;x.month=Math.min(12,Math.max(1,+d.month||1));x.day=Math.min(31,Math.max(0,+d.day||0));x.cat=String(d.cat??'')}
@@ -655,14 +662,14 @@ function set(id,html){if(prev[id]===html)return;const box=$(id),f=document.activ
   if(s)[...box.querySelectorAll('[data-do]')].find(n=>n.dataset.do===s.do&&n.dataset.id===s.id&&n.dataset.v===s.v)?.focus({preventScroll:true})}
 function draw(){const k=tab(),a=AREA[k],top=UNTER[a]||a;
   document.querySelectorAll('nav a').forEach(n=>n.hash==='#'+(TABS[top]?.[0]?.[0]||top)?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
-  set('wo',UNTER[a]?`<a href="#${UNTER[a]}">${CL}${WO[UNTER[a]]}</a>`:WO[a]);status();
+  set('wo',k==='steuern'&&S.steuer?`<button data-do="steuer" data-id="">${CL}Steuern</button>`:UNTER[a]?`<a href="#${UNTER[a]}">${CL}${WO[UNTER[a]]}</a>`:WO[a]);status();
   if(!docs){if($('wait')&&note)$('wait').textContent=note;return}
   const v=V[k](),t=TABS[a]||[];
   set('head',v.head);set('sub',t.length?`<div class="in tabs">${t.map(([h,n])=>`<a href="#${h}" ${h===k?'aria-current="page"':''}>${typeof n==='function'?n():n}</a>`).join('')}</div>`:'');
   set('tool',v.tool||'');set('body',v.body);
   for(const [i,n] of [['q-note','q'],['q-know','k'],['q-anote','aq']])if($(i)&&$(i).value!==S[n])$(i).value=S[n]}
 function edges(){const p=document.querySelector('.tabs');if(p){p.classList.toggle('l',p.scrollLeft>4);p.classList.toggle('r',p.scrollLeft+p.clientWidth<p.scrollWidth-4)}}
-function route(){Object.assign(S,{day:'',list:'',all:false,anote:''});draw();scrollTo(0,0);const a=document.querySelector('.tabs [aria-current]');if(a){const p=a.parentElement;p.scrollLeft=a.offsetLeft-p.offsetLeft-(p.clientWidth-a.offsetWidth)/2}edges()}
+function route(){Object.assign(S,{day:'',list:'',all:false,anote:'',steuer:''});draw();scrollTo(0,0);const a=document.querySelector('.tabs [aria-current]');if(a){const p=a.parentElement;p.scrollLeft=a.offsetLeft-p.offsetLeft-(p.clientWidth-a.offsetWidth)/2}edges()}
 
 /* ---------- Eingabemasken ---------- */
 const opt=o=>Object.entries(o);
@@ -697,7 +704,7 @@ const val=x=>typeof x==='function'?x():x;
 let E_=null; /* offene Eingabe: {k,x,id,save,del} */
 function control([k,label,type,o={}]){const id='f-'+k,c=[o.half&&'half',o.large&&'large',o.tall&&'tall'].filter(Boolean).join(' '),ph=o.ph?` placeholder="${esc(o.ph)}"`:'';
   if(type==='seg')return `<fieldset data-f="${k}"><legend>${label}</legend><div class="seg">${o.o.map(([v,t])=>`<label><input type="radio" name="${id}" id="${id}-${v}" value="${v}">${t}</label>`).join('')}</div></fieldset>`;
-  if(type==='anh')return anhFeld();
+  if(type==='anh')return anhFeld(o);
   if(type==='check')return `<label class="check" data-f="${k}"><input type="checkbox" id="${id}">${label}</label>`;
   const inner=type==='sel'?`<select id="${id}">${val(o.o).map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`
     :type==='area'?`<textarea id="${id}" maxlength="20000"${ph}></textarea>`
@@ -738,12 +745,12 @@ form.addEventListener('submit',async ev=>{ev.preventDefault();const {k,x,id}=E_,
     if(!t)return dlg.close();b.forEach(x=>x.disabled=false);go.textContent='Speichern';return fail(t)}
   const E=E_;dlg.close();
   if(E.save)return E.save(d);if(o.save)return o.save(x,d);
-  const nm=d.name||x.name||'Notiz';
+  const nm=d.name||x.name||t;
   /* nur geänderte Felder schreiben, damit Änderungen aus einem anderen Fenster bleiben */
   if(id){const p=Object.fromEntries(Object.entries(d).filter(([n,y])=>JSON.stringify(y)!==JSON.stringify(x[n])));if(Object.keys(p).some(n=>n!=='upd'))change(id,p,o.ok?o.ok(x):`${nm} geändert`)}
   else{const nid=await make({kind:k,...EXTRA[k]?.(x),...d});if(nid)toast(`${nm} eingetragen`,()=>kill(nid))}});
 form.addEventListener('click',e=>{const a=e.target.closest('[data-x]')?.dataset.x;if(!a)return;if(a==='more'){unfold();return}const E=E_;dlg.close();
-  if(a==='del')E.del?E.del():remove(E.id,`${E.x.name||'Notiz'} gelöscht`)});
+  if(a==='del')E.del?E.del():remove(E.id,`${E.x.name||F[E.k][0]} gelöscht`)});
 dlg.addEventListener('click',e=>{if(e.target===dlg&&!form.querySelector('textarea'))dlg.close()});
 dlg.addEventListener('close',()=>{const ids=E_?.ids;E_=null;if(ids?.size)setTimeout(()=>frei([...ids]),9000)});
 dlg.addEventListener('cancel',e=>{if(E_?.busy)e.preventDefault()});
@@ -794,7 +801,7 @@ const TABS={
   arbeit:[['urlaub','Urlaub'],['archiv','Archiv'],['anotizen','Notizen'],['lernplan','Lernplan'],['wissen','Fachwissen'],['vorlagen','Vorlagen']],
   mehr:[]
 };
-const WO={start:'Mein Alltag',alltag:'Alltag',haushalt:'Haushalt',finanzen:'Finanzen',arbeit:'Arbeit',mehr:'Mehr'}, UNTER={haushalt:'mehr',ansicht:'mehr'};
+const WO={start:'Mein Alltag',alltag:'Alltag',haushalt:'Haushalt',finanzen:'Finanzen',arbeit:'Arbeit',mehr:'Mehr'}, UNTER={haushalt:'mehr',ansicht:'mehr',steuern:'mehr'};
 const NAV=['start','alltag','finanzen','arbeit','mehr'];
 Object.assign(ICON,{
   alltag:ICON.aufgaben,
@@ -811,7 +818,7 @@ Object.assign(ICON,{
   lernplan:'M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20',
   ansicht:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5'
 });
-const AREA={ansicht:'ansicht'};WO.ansicht='Einstellungen';for(const a in TABS){AREA[a]??=a;TABS[a].forEach(t=>AREA[t[0]]=a)}
+const AREA={ansicht:'ansicht',steuern:'steuern'};WO.ansicht='Einstellungen';WO.steuern='Steuern';for(const a in TABS){AREA[a]??=a;TABS[a].forEach(t=>AREA[t[0]]=a)}
 const cfg=()=>get('cfg')||{};
 const setCfg=p=>merge('cfg',{kind:'cfg'},p);
 
@@ -979,8 +986,9 @@ V.lernplan=()=>{const P=get('lernplan')||{},all=of('learn').sort((a,b)=>(a.pos||
 const tiles=a=>`<div class="areas">${a.map(x=>`<a href="#${x[0]}">${svg(ICON[x[0]])}<span><b>${x[1]}</b><small>${x[2]}</small></span></a>`).join('')}</div>`;
 const menu=a=>`<ul class="list menu">${a.map(x=>`<li><a class="row" href="#${x[0]}">${svg(ICON[x[0]])}<span><b>${x[1]}</b><small>${x[2]}</small></span>${CHEV}</a></li>`).join('')}</ul>`;
 V.mehr=()=>{const n=(k,a,b,f=()=>1)=>{const c=of(k).filter(f).length;return c?pl(c,a,b):''},ca=cares()[0],m=Object.values(get('essensplan')?.days||{}).filter(x=>x?.name).length;
-  return {head:hero('Mehr','Haushalt und Einstellungen.'),
+  return {head:hero('Mehr','Haushalt, Steuern und Einstellungen.'),
   body:`<div class="cols">`+sec('Haushalt',menu([['einkauf','Einkaufsliste',n('shop','Artikel','Artikel',x=>x.on&&!x.done)||'Liste ist leer'],['essensplan','Essensplan',m?`${pl(m,'Tag','Tage')} geplant`:'Noch nichts geplant'],['tiefkuehl','Tiefkühlfach',n('frz','Sache','Sachen')||'Noch leer'],['wartung','Putzen und Wartung',ca?.d?`${esc(ca.x.name)} ${inT(diff(ca.d))}`:'Noch nichts eingetragen'],['projekte','Projekte und Anschaffungen',[n('proj','Projekt','Projekte',x=>x.stage!=='fertig'),n('buy','Anschaffung','Anschaffungen',x=>!x.done)].filter(Boolean).join(', ')||'Nichts offen']]))
+  +sec('Steuern',menu([['steuern','Steuerunterlagen',n('steuer','Unterlage','Unterlagen')||'Belege nach Jahren sammeln']]))
   +sec('App',menu([['ansicht','Einstellungen','Farben, Namen, Sicherung']]))+'</div>'}};
 V.ansicht=()=>{const c=cfg(),lk=c.look||'nacht',md=c.mode||'auto';
   return {head:hero('Einstellungen','Farben, Namen und Sicherung.'),
@@ -1064,8 +1072,8 @@ const scanBox=()=>{const a=scans();return sec('Scannen',`<div class="areas zwei"
 V.archiv=()=>{const all=scans(),f=SART[S.art]&&all.some(x=>x.art===S.art)?S.art:'',a=all.filter(x=>!f||x.art===f),Y=[...new Set(a.map(x=>+x.y))];
   return {head:hero(all.length?`${pl(all.length,'Scan','Scans')} im Archiv`:'Dein Archiv ist noch leer',all.length?'Nach Monat sortiert. Tippe auf ein Blatt, um es groß zu sehen.':'Fotografiere einen Urlaubsantrag oder Stundenzettel. Er liegt dann hier unter dem passenden Monat.',`<div class="btns"><button class="go" data-do="scan" data-id="antrag">Urlaubsantrag scannen</button><button class="go alt" data-do="scan" data-id="zettel">Stundenzettel scannen</button></div>`),
   tool:new Set(all.map(x=>x.art)).size>1?`<div class="box"><div class="chips filter" style="margin-top:0">${[['','Alle'],['antrag',SART.antrag[1]],['zettel',SART.zettel[1]]].map(([k,t])=>`<button class="chip" data-do="art" data-id="${k}" aria-pressed="${k===f}">${t}</button>`).join('')}</div></div>`:'',
-  body:Y.map(y=>sec(String(y),`<div class="akte">${a.filter(x=>+x.y===y).map(x=>`<button data-do="show" data-id="${esc(x.id)}"><span><img ${bild(x.klein||x.bild)} alt=""></span><b>${MON[x.m-1]||'Ohne Monat'}</b><small>${[SART[x.art]?.[0]||'Scan',esc(x.note||'')].filter(Boolean).join(', ')}</small></button>`).join('')}</div>`)).join('')}};
-$('app').addEventListener('error',e=>{if(e.target.matches?.('.akte img,.mini img'))e.target.remove()},true);
+  body:Y.map(y=>sec(String(y),`<div class="akte">${a.filter(x=>+x.y===y).map(x=>`<button data-do="show" data-id="${esc(x.id)}"><span><img ${bild(x.klein||x.bild)} alt=""></span><b>${MON[x.m-1]||'Ohne Monat'}</b><small>${[SART[x.art]?.[0]||'Scan',esc(x.note||'')].filter(Boolean).join(', ')}</small></button>`).join('')}</div>`)).join('')+packBox(`scan:${f}`,a.length)}};
+$('app').addEventListener('error',e=>{if(e.target.matches?.('.akte img,.mini img,.akt img'))e.target.remove()},true);
 
 /* ---------- Bild bearbeiten: Blatt finden, gerade ziehen, aufhellen ---------- */
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
@@ -1130,16 +1138,16 @@ F.scan=['Scan',[['art','Was ist es?','seg',{o:opt(SART).map(([k,v])=>[k,v[0]]),s
 $('cam').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('Das Foto wird vorbereitet.');
   let src;try{src=await loadPic(f)}catch(_){return toast('Dieses Bild lässt sich nicht öffnen. Mach ein neues Foto oder nimm ein JPG.')}
   $('toast').hidden=true;if(dlg.open)dlg.close();scanForm(src,camArt)});
-function scanForm(src,art){const t=day0(),d=art==='zettel'&&t.getDate()<=10?at(-1):t;let q=findPage(src),hell=true;
-  open('scan',{m:d.getMonth()+1,y:d.getFullYear()},{title:`${SART[art][0]} scannen`,save(){},hold:async v=>{
-    await new Promise(r=>setTimeout(r,40));let bild,klein='';
-    try{const c=flat(src,q,hell);bild=await bilder.upload(await jpg(c,.82));try{klein=await bilder.upload(await jpg(shrink(shrink(c,900),420),.8))}catch(_){}}
+function scanForm(src,art){const st=art==='steuer',jahr=+S.steuer||new Date().getFullYear(),t=day0(),d=art==='zettel'&&t.getDate()<=10?at(-1):t;let q=findPage(src),hell=true;
+  open(st?'beleg':'scan',st?{}:{m:d.getMonth()+1,y:d.getFullYear()},{title:st?`Beleg für ${jahr} scannen`:`${SART[art][0]} scannen`,save(){},hold:async v=>{
+    await new Promise(r=>setTimeout(r,40));let bild,klein='',gr=0;
+    try{const c=flat(src,q,hell);const g=await jpg(c,.82);gr=g.size;bild=await bilder.upload(g);try{klein=await bilder.upload(await jpg(shrink(shrink(c,900),420),.8))}catch(_){}}
     catch(e){return e?.code==='quota_exceeded'?'Auf dem Gerät ist kein Platz mehr. Lösche alte Scans und versuch es dann noch einmal.':'Das Bild konnte nicht gespeichert werden. Es ist noch da, tippe gleich noch einmal auf Speichern.'}
-    const x={kind:'scan',art,m:v.m,y:v.y,note:v.note||'',bild,klein,at:Date.now()};x.name=scanName(x);
-    make(x).then(id=>id?toast(`${x.name} gespeichert`,()=>bin(id)):[bild,klein].forEach(i=>i&&bilder.delete(i).catch(()=>{})));return ''}});
+    const x=st?{kind:'steuer',y:jahr,cat:v.cat,name:v.name||'',note:v.note||'',upd:Date.now(),anh:[{a:'b',id:bild,klein,n:'',s:gr}]}:{kind:'scan',art,m:v.m,y:v.y,note:v.note||'',bild,klein,at:Date.now()};if(!st)x.name=scanName(x);
+    make(x).then(id=>id?toast(`${x.name||'Beleg'} gespeichert`,()=>st?kill(id).then(()=>frei([bild,klein])):bin(id)):[bild,klein].forEach(i=>i&&bilder.delete(i).catch(()=>{})));return ''}});
   const box=document.createElement('div');box.className='scan';
   box.innerHTML=`<div class="blatt"><canvas></canvas><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="zu" fill-rule="evenodd"/><path class="rand" vector-effect="non-scaling-stroke"/></svg>${['oben links','oben rechts','unten rechts','unten links'].map((n,i)=>`<button type="button" class="ecke" data-i="${i}" aria-label="Ecke ${n}, mit den Pfeiltasten verschieben"></button>`).join('')}<canvas class="lupe" width="220" height="220" hidden></canvas></div><p class="tipp">Liegen die Punkte auf den Ecken vom Blatt? Sonst zieh sie dorthin.</p><div class="chips"><button type="button" class="chip" data-s="dreh">Drehen</button><button type="button" class="chip" data-s="voll">Ganzes Foto</button><button type="button" class="chip" data-s="hell">Aufhellen</button></div>`;
-  form.querySelector('[data-f=y]').after(box);const blatt=box.firstElementChild,[cn,lupe]=box.querySelectorAll('canvas'),ecken=[...box.querySelectorAll('.ecke')],[zu,rand]=box.querySelectorAll('path');
+  form.querySelector(st?'[data-f=cat]':'[data-f=y]').after(box);if(st)document.activeElement?.blur();const blatt=box.firstElementChild,[cn,lupe]=box.querySelectorAll('canvas'),ecken=[...box.querySelectorAll('.ecke')],[zu,rand]=box.querySelectorAll('path');
   const pic=()=>{const k=shrink(shrink(src,1400),1000),x=c2(k);if(hell)x.putImageData(bleach(x.getImageData(0,0,k.width,k.height)),0,0);cn.width=k.width;cn.height=k.height;cn.getContext('2d').drawImage(k,0,0);blatt.style.setProperty('--r',src.width/src.height);box.querySelector('[data-s=hell]').setAttribute('aria-pressed',hell)};
   const pts=()=>{const p=q.map(([x,y])=>`${x*100} ${y*100}`).join('L');rand.setAttribute('d',`M${p}Z`);zu.setAttribute('d',`M0 0H100V100H0ZM${p}Z`);ecken.forEach((e,i)=>{e.style.left=q[i][0]*100+'%';e.style.top=q[i][1]*100+'%'})};
   const move=(i,x,y)=>{const n=q.map(p=>[...p]);n[i]=[Math.min(1,Math.max(0,x)),Math.min(1,Math.max(0,y))];if(convex(n)){q=n;pts()}};
@@ -1174,7 +1182,7 @@ view.addEventListener('click',async e=>{if(e.target===view)return view.close();c
   if(w==='zoom'){const box=b.parentElement,r=b.getBoundingClientRect(),px=e.detail?(e.clientX-r.left)/r.width:.5,py=e.detail?(e.clientY-r.top)/r.height:.2,g=box.classList.toggle('gross');b.setAttribute('aria-label',g?'Verkleinern':'Vergrößern');if(g){box.scrollLeft=px*box.scrollWidth-box.clientWidth/2;box.scrollTop=py*box.scrollHeight-box.clientHeight/2}return}
   if(w==='save'){if(!teil)return;b.disabled=true;let f;try{f=await teil()}catch(er){b.disabled=false;view.close();return toast('Die Datei lässt sich nicht öffnen.')}
     if(await abgeben(f)==='tippen'){view.close();toast('Die Datei ist bereit.',()=>abgeben(f),'Teilen',6e4)}b.disabled=false;return}
-  view.close();if(w==='edit'&&x)open('scan',x);if(w==='del')bin(id)});
+  view.close();if(w==='edit'&&x)open(x.kind,x);if(w==='del')bin(id)});
 view.addEventListener('close',()=>{teil=null;pdfZu();view.replaceChildren()});
 Object.assign(DO,{show,art(k){S.art=k;draw()},scan(k){camArt=k;$('cam').click()}});
 
@@ -1203,14 +1211,14 @@ V.anotizen=()=>{const x=S.anote&&get(S.anote);
     body:(x.text?sec('Text',`<p class="lang">${mitLinks(x.text)}</p><div class="btns">${cp(x.id,'text','Text kopieren')}</div>`):'')
     +(b.length?sec(b.length===1?'Bild':'Bilder',`<div class="akte quad">${b.map((y,n)=>`<button data-do="datei" data-id="${id}" data-v="${y.i}" aria-label="Bild ${n+1} groß ansehen"><span><img ${bild(y.klein||y.id)} alt=""></span></button>`).join('')}</div>`):'')
     +(d.length?sec(d.length===1?'Dokument':'Dokumente',`<ul class="list menu">${d.map(y=>`<li><button class="row" data-do="datei" data-id="${id}" data-v="${y.i}">${svg(ICON.datei)}<span><b>${esc(y.n||'Dokument')}</b><small>${[sorte(y.n),groesse(y.s)].filter(Boolean).join(', ')}</small></span>${CHEV}</button></li>`).join('')}</ul>`):'')
-    +(l.length?sec(l.length===1?'Link':'Links',`<ul class="list menu">${l.map(y=>`<li><a class="row" href="${esc(url(y.u))}" target="_blank" rel="noopener noreferrer">${svg(ICON.verweis)}<span><b>${esc(linkName(y))}</b><small>${esc(host(y.u))}</small></span>${CHEV}</a></li>`).join('')}</ul>`):'')}}
+    +(l.length?sec(l.length===1?'Link':'Links',`<ul class="list menu">${l.map(y=>`<li><a class="row" href="${esc(url(y.u))}" target="_blank" rel="noopener noreferrer">${svg(ICON.verweis)}<span><b>${esc(linkName(y))}</b><small>${esc(host(y.u))}</small></span>${CHEV}</a></li>`).join('')}</ul>`):'')+(b.length+d.length>1?packBox(`anote:${x.id}`,b.length+d.length):'')}}
   const n=of('anote').length;
   return {head:hero(n?`${pl(n,'Notiz','Notizen')} für die Arbeit`:'Was willst du dir für die Arbeit merken?','Schreib etwas auf und häng Bilder, Dokumente oder Links an. Keine Passwörter und keine Daten von Kunden.',go('anote','Neue Notiz')),
   tool:n>3||S.aq?`<div class="box"><input id="q-anote" type="search" aria-label="Notizen durchsuchen" placeholder="Suchen" autocomplete="off"></div>`:'',body:anoteCards()}};
 
 /* ---------- Anhänge in der Eingabemaske ---------- */
 /* E_.anh = Liste in der offenen Maske, E_.ids = alle Dateien, die darin vorkamen (für das Aufräumen danach) */
-const anhFeld=()=>`<div data-f="anh" class="anh" role="group" aria-label="Anhänge"><span class="lbl">Bilder, Dokumente und Links</span><ul id="f-anh"></ul><div class="chips"><input type="file" id="f-abild" accept="image/*" multiple class="vh"><label class="chip" for="f-abild">Bild</label><input type="file" id="f-adoc" multiple class="vh"><label class="chip" for="f-adoc">Dokument</label><button type="button" class="chip" data-a="link">Link</button></div></div>`;
+const anhFeld=(o={})=>`<div data-f="anh" class="anh" role="group" aria-label="Anhänge"><span class="lbl">${o.ohneLink?'Bilder und Dokumente':'Bilder, Dokumente und Links'}</span><ul id="f-anh"></ul><div class="chips"><input type="file" id="f-abild" accept="image/*" multiple class="vh"><label class="chip" for="f-abild">Bild</label><input type="file" id="f-adoc" multiple class="vh"><label class="chip" for="f-adoc">Dokument</label>${o.ohneLink?'':'<button type="button" class="chip" data-a="link">Link</button>'}</div></div>`;
 function anhSetzen(v){E_.anh=copy(Array.isArray(v)?v:[]);E_.ids??=new Set(dateien({anh:E_.x.anh}));dateien({anh:E_.anh}).forEach(i=>E_.ids.add(i));anhMalen()}
 function anhMalen(){const u=$('f-anh');if(!u)return;const X=svg('M5 5l14 14M19 5L5 19'),weg=(i,t)=>`<button type="button" data-a="weg" data-i="${i}" aria-label="${esc(t)} entfernen">${X}</button>`;
   u.innerHTML=E_.anh.map((y,i)=>y.a==='l'?`<li class="lk"><span><input data-i="${i}" data-n="u" type="url" inputmode="url" autocapitalize="off" autocomplete="off" maxlength="2000" aria-label="Link" placeholder="www.beispiel.de" value="${esc(y.u||'')}"><input data-i="${i}" data-n="n" autocomplete="off" maxlength="120" aria-label="Name für den Link" placeholder="Name, wenn du willst" value="${esc(y.n||'')}"></span>${weg(i,'Link')}</li>`
@@ -1234,24 +1242,25 @@ async function anhNeu(l){const E=E_,frei_=MAXANH-E.anh.length-(E.lade||0);let er
     E.lade--;if(E_!==E){setTimeout(()=>frei([...E.ids]),9000);return}
     if(y)E.anh.push(y);anhMalen()}
   if(err&&E_===E)fail(err)}
-F.anote=['Notiz',[['name','Titel','text',{max:120}],['text','Text','area',{tall:1}],['anh','Anhänge','anh'],['pin','Oben anpinnen','check']],{fix:v=>{
-  if(E_.lade)return 'Eine Datei wird noch vorbereitet. Warte kurz und tippe dann noch einmal auf Speichern.';
+/* Vor dem Speichern: noch am Laden, leere oder falsche Links */
+function anhPruefen(v){if(E_.lade)return 'Eine Datei wird noch vorbereitet. Warte kurz und tippe dann noch einmal auf Speichern.';
   v.anh=v.anh.map(y=>y.a==='l'?{...y,u:y.u.trim(),n:y.n.trim()}:y).filter(y=>y.a!=='l'||y.u||y.n);
-  const l=v.anh.find(y=>y.a==='l'&&!url(y.u));if(l)return l.u?`Der Link „${l.u.slice(0,60)}“ stimmt nicht. Richtig sieht er zum Beispiel so aus: www.beispiel.de`:`Bei „${l.n}“ fehlt der Link.`;
+  const l=v.anh.find(y=>y.a==='l'&&!url(y.u));return !l?'':l.u?`Der Link „${l.u.slice(0,60)}“ stimmt nicht. Richtig sieht er zum Beispiel so aus: www.beispiel.de`:`Bei „${l.n}“ fehlt der Link.`}
+F.anote=['Notiz',[['name','Titel','text',{max:120}],['text','Text','area',{tall:1}],['anh','Anhänge','anh'],['pin','Oben anpinnen','check']],{fix:v=>{const f=anhPruefen(v);if(f)return f;
   if(!v.name&&!v.text&&!v.anh.length)return 'Schreib etwas auf oder häng etwas an, bevor du speicherst.';v.upd=Date.now()}}];
 
 /* ---------- Anhänge ansehen ---------- */
 Object.assign(DO,{anote(id){S.anote=id;draw();scrollTo(0,0)},
   async datei(id,i){const x=get(id),y=x?.anh?.[+i];if(!y||!bildDa(y.id))return;
-    const holen=async()=>{const p=await bilder.blob(y.id);if(!p)throw 0;return new File([p],y.a==='b'?`${(y.n||'').replace(/\.\w+$/,'')||'Bild'}.jpg`:y.n||'Dokument',{type:p.type})};
-    if(y.a==='b'||endung(y.n)==='pdf')return zeigen(x,y,holen);
+    const holen=async()=>{const p=await bilder.blob(y.id);if(!p)throw 0;return new File([p],dateiName(x,y),{type:p.type})};
+    if(y.a==='b'||endung(y.n)==='pdf'||x.kind==='steuer')return zeigen(x,y,holen);
     let f;try{f=await holen()}catch(e){return toast('Die Datei lässt sich nicht öffnen.')}
     if(await abgeben(f)==='tippen')toast('Die Datei ist bereit.',()=>abgeben(f),'Öffnen',6e4)}});
-function zeigen(x,y,holen){const b=y.a==='b',t=b?titel(x):y.n;teil=holen;view.dataset.id=x.id;
-  view.innerHTML=`<div class="vkopf"><h2 id="v-title">${esc(t)}<small>${b?'Bild':'PDF'}${y.s?`, ${groesse(y.s)}`:''}</small></h2><button type="button" data-w="zu" aria-label="Schließen">${svg('M5 5l14 14M19 5L5 19')}</button></div><div class="vbild ${b?'':'pdf'}">${b?`<button type="button" data-w="zoom" aria-label="Vergrößern"><img ${bild(y.id)} alt="${esc(t)}"></button>`:'<p class="none">Die PDF wird geöffnet.</p>'}</div><div class="act">${b?'':'<button type="button" data-w="pzoom" hidden>Größer</button>'}<button type="button" data-w="save">${HANDY?'Teilen':'Herunterladen'}</button></div>`;
+function zeigen(x,y,holen){const b=y.a==='b',pdf=!b&&endung(y.n)==='pdf',st=x.kind==='steuer',t=st?stName(x):b?titel(x):y.n;teil=holen;view.dataset.id=x.id;
+  view.innerHTML=`<div class="vkopf"><h2 id="v-title">${esc(t)}<small>${b?'Bild':sorte(y.n)}${y.s?`, ${groesse(y.s)}`:''}</small></h2><button type="button" data-w="zu" aria-label="Schließen">${svg('M5 5l14 14M19 5L5 19')}</button></div><div class="vbild ${b?'':'pdf'}">${b?`<button type="button" data-w="zoom" aria-label="Vergrößern"><img ${bild(y.id)} alt="${esc(t)}"></button>`:`<p class="none">${pdf?'Die PDF wird geöffnet.':`Diese Datei zeigt die App nicht selbst an. Tippe auf ${HANDY?'Teilen':'Herunterladen'} und öffne sie in einer passenden App.`}</p>`}</div><div class="act">${pdf?'<button type="button" data-w="pzoom" hidden>Größer</button>':''}<button type="button" data-w="save">${HANDY?'Teilen':'Herunterladen'}</button>${st?'<button type="button" data-w="edit">Ändern</button>':''}</div>`;
   const box=view.querySelector('.vbild'),nein=s=>{const p=document.createElement('p');p.className='none';p.textContent=s;box.replaceChildren(p)};
   if(b)view.querySelector('img').addEventListener('error',()=>nein('Das Bild lässt sich gerade nicht laden.'));
-  view.showModal();if(!b)pdfAuf(holen,box).catch(e=>{if(box.isConnected)nein(e?.name==='PasswordException'?'Diese PDF ist mit einem Passwort geschützt. Tippe auf Teilen und öffne sie in einer anderen App.':'Diese PDF lässt sich hier nicht anzeigen. Tippe auf Teilen und öffne sie in einer anderen App.')})}
+  view.showModal();if(pdf)pdfAuf(holen,box).catch(e=>{if(box.isConnected)nein(e?.name==='PasswordException'?'Diese PDF ist mit einem Passwort geschützt. Tippe auf Teilen und öffne sie in einer anderen App.':'Diese PDF lässt sich hier nicht anzeigen. Tippe auf Teilen und öffne sie in einer anderen App.')})}
 
 /* PDF anzeigen: PDF.js liegt im Ordner pdf/ und wird erst geladen, wenn du eine PDF öffnest.
    Gezeichnet werden nur die Seiten in der Nähe, damit auch lange Dokumente in den Speicher passen. */
@@ -1272,6 +1281,67 @@ async function pdfAuf(holen,box){pdfZu();const P=pdfOffen={weit:false},data=new 
   S_.forEach(e=>P.auge.observe(e));
   const b=view.querySelector('[data-w=pzoom]');b.hidden=false;
   P.zoom=()=>{const y=box.scrollTop/box.scrollHeight;P.weit=!P.weit;innen.classList.toggle('weit',P.weit);b.textContent=P.weit?'Kleiner':'Größer';box.scrollTop=y*box.scrollHeight;box.scrollLeft=0;S_.forEach(e=>e.da&&malen(e))}}
+
+/* ---------- Steuern: Unterlagen nach Jahren ---------- */
+/* Eintrag: {kind:'steuer',y,cat,name,note,upd,anh:[…]}, Anhänge wie bei den Notizen */
+const STK=[['lohn','Lohn und Gehalt'],['arbeit','Arbeit und Fortbildung'],['vers','Versicherungen'],['wohnen','Wohnung und Handwerker'],['gesund','Gesundheit'],['spende','Spenden und Beiträge'],['bank','Bank und Zinsen'],['amt','Post vom Finanzamt'],['sonst','Sonstiges']];
+const STV=[['Lohnsteuerbescheinigung','lohn'],['Fahrten zur Arbeit','arbeit'],['Arbeitsmittel','arbeit'],['Versicherungsbeiträge','vers'],['Nebenkostenabrechnung','wohnen'],['Handwerkerrechnung','wohnen'],['Spendenquittung','spende'],['Steuerbescheinigung der Bank','bank']];
+Object.assign(ICON,{steuern:'M3 5.500h6.500l2 2.500H21v11.500H3z',teilen:'M12 15V3.500M8 7l4-3.800L16 7M7.500 10.500H5v10h14v-10h-2.500',ordner:'M3 5.500h6.500l2 2.500H21v11.500H3zM12 11v5.500M9.500 14.200l2.500 2.500 2.500-2.500'});
+const stKat=x=>STK.some(k=>k[0]===x.cat)?x.cat:'sonst',ohneEnd=n=>String(n||'').replace(/\.[a-z0-9]{1,8}$/i,'');
+const stName=x=>x.name||ohneEnd((x.anh||[]).find(y=>y.a==='d')?.n)||STK.find(k=>k[0]===stKat(x))[1];
+const stVon=y=>of('steuer').filter(x=>+x.y===+y).sort((a,b)=>STK.findIndex(k=>k[0]===stKat(a))-STK.findIndex(k=>k[0]===stKat(b))||stName(a).localeCompare(stName(b),'de'));
+const stJahre=(von=3)=>{const n=new Date().getFullYear();return [...new Set([...[...Array(von+2).keys()].map(i=>n+1-i),...of('steuer').map(x=>+x.y),+S.steuer].filter(Boolean))].sort((a,b)=>b-a)};
+const mitDatei=x=>(x.anh||[]).map((y,i)=>({...y,i})).filter(y=>bildDa(y.id));
+V.steuern=()=>{const y=+S.steuer;
+  if(!y)return {head:hero('Steuern','Wähle ein Jahr. Dort sammelst du alles, was du für die Steuer brauchst.'),
+    body:sec('Jahre',`<div class="areas jahre">${stJahre().map(j=>{const n=stVon(j).length;return `<button data-do="steuer" data-id="${j}">${svg(ICON.steuern)}<span><b>${j}</b><small>${n?pl(n,'Unterlage','Unterlagen'):'Noch leer'}</small></span></button>`}).join('')}</div>${add('stjahr','Anderes Jahr')}`)};
+  const a=stVon(y),D=a.flatMap(mitDatei),frei_=STV.filter(v=>!a.some(x=>same(stName(x),v[0]))),pre=o=>esc(JSON.stringify({y,...o}));
+  const zeile=x=>{const f=mitDatei(x);if(!f.length)return [row(x,['Noch keine Datei',esc(x.note||'')].filter(Boolean).join(', '))];
+    return f.map((d,n)=>`<button class="row" data-do="datei" data-id="${esc(x.id)}" data-v="${d.i}">${d.a==='b'?`<i><img ${bild(d.klein||d.id)} alt=""></i>`:`<i>${svg(ICON.datei)}</i>`}<span><b>${esc(stName(x))}</b><small>${[f.length>1?`${n+1} von ${f.length}`:'',d.a==='b'?'Bild':sorte(d.n),groesse(d.s),esc(x.note||'')].filter(Boolean).join(', ')}</small></span>${CHEV}</button>`)};
+  return {head:hero(`Steuern ${y}`,a.length?`${pl(a.length,'Unterlage','Unterlagen')}${D.length?`, zusammen ${groesse(sum(D,d=>+d.s||0))||'1 KB'}`:''}.`:'Noch keine Unterlagen. Scanne einen Beleg oder füg eine Datei hinzu.',`<div class="btns"><button class="go" data-do="scan" data-id="steuer">Beleg scannen</button><button class="go alt" data-do="new" data-id="steuer" data-v="${pre()}">Datei hinzufügen</button></div>`),
+  body:packBox(`steuer:${y}`,D.length)
+  +`<div class="cols">${STK.map(([k,t])=>{const l=a.filter(x=>stKat(x)===k);return l.length?sec(t,`<ul class="list akt">${l.flatMap(zeile).map(z=>`<li>${z}</li>`).join('')}</ul>`):''}).join('')}</div>`
+  +(frei_.length?sec('Das brauchst du oft',`<div class="chips">${frei_.map(v=>chip('steuer',v[0],{y,name:v[0],cat:v[1]})).join('')}</div>`,'','Tippe an, was du hast, und häng die Datei an.'):'')}};
+const stFelder=[['name','Was ist es?','text',{max:120,ph:'Lohnsteuerbescheinigung',dl:()=>STV.map(v=>v[0])}],['cat','Gehört zu','sel',{o:STK,def:'sonst'}]];
+F.steuer=['Unterlage',[...stFelder,['anh','Dateien','anh',{ohneLink:1}],['y','Steuerjahr','sel',{o:()=>stJahre(10).map(j=>[j,j]),num:1,def:()=>+S.steuer||new Date().getFullYear(),more:1}],NOTE],{title:'',fix:v=>{const f=anhPruefen(v);if(f)return f;if(!v.name&&!v.anh.length)return 'Schreib auf, was es ist, oder häng eine Datei an.';v.upd=Date.now()}}];
+F.beleg=['Beleg',[...stFelder,NOTE],{nodel:1,title:'Beleg scannen'}];
+F.stjahr=['Jahr',[['y','Steuerjahr','int',{ph:String(new Date().getFullYear()-4),req:'Trag ein Jahr ein.'}]],{nodel:1,title:'Anderes Jahr öffnen',fix:v=>v.y<1990||v.y>2100?['Ein Jahr hat vier Ziffern, zum Beispiel 2022.','y']:'',save:(x,v)=>DO.steuer(v.y)}];
+
+/* ---------- Mehrere Dateien auf einmal teilen oder als Ordner speichern ---------- */
+const packBox=(key,n)=>!n?'':sec('Teilen und speichern',`<div class="areas zwei">${HANDY?`<button data-do="pack" data-id="${esc(key)}">${svg(ICON.teilen)}<span><b>${n>1?'Alle teilen':'Teilen'}</b><small>WhatsApp, Mail und mehr</small></span></button>`:''}<button data-do="pack" data-id="${esc(key)}" data-v="zip">${svg(ICON.ordner)}<span><b>Als Ordner speichern</b><small>${n>1?`Alle ${n} Dateien`:'Eine Datei'} als ZIP</small></span></button></div>`,'',HANDY?'Beim Ordner wählst du „In Dateien sichern“. Tippe dort einmal auf die ZIP-Datei, dann liegt der Ordner daneben.':'Der Ordner kommt als ZIP-Datei. Ein Doppelklick entpackt ihn.');
+const sauber=s=>String(s||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f\u007f]+/g,' ').replace(/\s+/g,' ').replace(/^[. ]+|[. ]+$/g,'').slice(0,100)||'Datei';
+/* Name einer Datei beim Teilen: so, wie der Eintrag in der App heißt */
+function dateiName(x,d){const e=d.a==='b'?'jpg':endung(d.n),mit=n=>sauber(n)+(e?'.'+e:'');
+  if(x.kind==='steuer'){const f=mitDatei(x);return mit(f.length<2||!x.name?(x.name||(d.a==='d'?ohneEnd(d.n):stName(x))):d.a==='d'?`${x.name} - ${ohneEnd(d.n)}`:`${x.name} ${f.findIndex(y=>y.id===d.id)+1}`)}
+  return mit(ohneEnd(d.n)||(d.a==='b'?'Bild':'Dokument'))}
+function paket(key){const [art,id]=[key.slice(0,key.indexOf(':')),key.slice(key.indexOf(':')+1)],L=[];
+  if(art==='steuer')for(const x of stVon(id))for(const d of mitDatei(x))L.push({o:STK.find(k=>k[0]===stKat(x))[1],n:dateiName(x,d),id:d.id,z:x.upd});
+  if(art==='anote'){const x=get(id);if(x)for(const d of mitDatei(x))L.push({o:'',n:dateiName(x,d),id:d.id,z:x.upd})}
+  if(art==='scan')for(const x of scans())if(!id||x.art===id)L.push({o:String(x.y),n:sauber(`${x.y}-${String(x.m).padStart(2,'0')} ${SART[x.art]?.[0]||'Scan'}`)+'.jpg',id:x.bild,z:x.at});
+  return {name:art==='steuer'?`Steuern ${id}`:art==='anote'?sauber(titel(get(id)||{})):SART[id]?.[1]||'Scans',L}}
+/* gleiche Namen durchzählen: „Rechnung.pdf“, „Rechnung (2).pdf“ */
+function eindeutig(l,pfad){const da=new Set();return l.map(x=>{const m=/^(.*?)(\.[a-z0-9]{1,8})?$/i.exec(x.n);let n=x.n,i=2;while(da.has(pfad(x,n).toLowerCase()))n=`${m[1]} (${i++})${m[2]||''}`;da.add(pfad(x,n).toLowerCase());return {...x,n}})}
+const CRCT=Uint32Array.from({length:256},(_,i)=>{for(let k=0;k<8;k++)i=i&1?0xEDB88320^(i>>>1):i>>>1;return i>>>0});
+const crc=u=>{let c=-1;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return (c^-1)>>>0};
+/* ZIP ohne Komprimierung: Bilder und PDFs sind schon komprimiert */
+async function zipDatei(name,l){const T=[],D=[];let o=0,dl=0;
+  const kopf=(len,w)=>{const v=new DataView(new ArrayBuffer(len));let p=0;for(const [b,x] of w){b===4?v.setUint32(p,x>>>0,true):v.setUint16(p,x,true);p+=b}return v.buffer};
+  for(const {p,blob,z} of l){const b=new Uint8Array(await blob.arrayBuffer()),n=new TextEncoder().encode(p),d=new Date(z||Date.now()),y=Math.max(1980,d.getFullYear()),c=crc(b),g=[[2,0x800],[2,0],[2,d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1],[2,(y-1980)<<9|(d.getMonth()+1)<<5|d.getDate()],[4,c],[4,b.length],[4,b.length],[2,n.length],[2,0]];
+    T.push(kopf(30,[[4,0x04034b50],[2,20],...g]),n,blob);D.push(kopf(46,[[4,0x02014b50],[2,20],[2,20],...g,[2,0],[2,0],[2,0],[4,0],[4,o]]),n);o+=30+n.length+b.length;dl+=46+n.length}
+  return new File([...T,...D,kopf(22,[[4,0x06054b50],[2,0],[2,0],[2,l.length],[2,l.length],[4,dl],[4,o],[2,0]])],`${name}.zip`,{type:'application/zip'})}
+let packt=false;
+async function packen(key,zip){if(packt)return;packt=true;
+  try{const P=paket(key),pfad=(x,n)=>[P.name,x.o,n].filter(Boolean).join('/'),da=[];let ohne=0;toast('Die Dateien werden vorbereitet.',null,'',6e5);
+    for(const x of P.L){const blob=await bilder.blob(x.id).catch(()=>null);if(blob)da.push({...x,blob});else ohne++}
+    if(!da.length)return toast('Die Dateien lassen sich gerade nicht öffnen.');
+    const rest=ohne?` ${pl(ohne,'Datei fehlt','Dateien fehlen')}.`:'',alle=pl(da.length,'Datei','Dateien');
+    const ordner=async()=>ausgeben(await zipDatei(P.name,eindeutig(da,pfad).map(x=>({p:pfad(x,x.n),blob:x.blob,z:x.z}))),`„${P.name}“ ist bereit.${rest}`,()=>toast(`Ordner „${P.name}“ mit ${pl(da.length,'Datei','Dateien')} erstellt.${rest}`));
+    /* geht das Teilen einzeln nicht, dann als ZIP */
+    const f=zip?null:eindeutig(da,(x,n)=>n).map(x=>new File([x.blob],x.n,{type:x.blob.type,lastModified:x.z||Date.now()}));
+    if(!f||!HANDY||!navigator.canShare({files:f}))return await ordner();
+    await ausgeben(f,`${alle} ${da.length>1?'sind':'ist'} bereit.${rest}`,()=>toast(`${alle} geteilt.${rest}`),'Teilen',ordner)}
+  catch(e){toast('Das hat nicht geklappt. Versuch es gleich noch einmal.')}finally{packt=false}}
+Object.assign(DO,{steuer(y){S.steuer=+y||'';draw();scrollTo(0,0)},pack:(k,v)=>packen(k,v==='zip')});
 
 /* ---------- Speicher auf dem Gerät ---------- */
 /* Alles liegt in der Datenbank des Browsers (IndexedDB) auf diesem Gerät:
@@ -1315,11 +1385,12 @@ function bild(id){if(!bildDa(id))return '';const u=urls.get(id);if(typeof u==='s
 
 /* ---------- Dateien teilen und sichern ---------- */
 const HANDY=matchMedia('(pointer:coarse)').matches&&!!navigator.canShare;
-/* 'ok', 'weg' = abgebrochen, 'tippen' = das iPhone will dafür einen frischen Fingertipp */
-async function abgeben(f){
-  if(HANDY&&navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return 'ok'}catch(e){if(e?.name==='AbortError')return 'weg';if(e?.name==='NotAllowedError')return 'tippen'}
+/* 'ok', 'weg' = abgebrochen, 'nein' = mehrere Dateien gehen hier nicht auf einmal, 'tippen' = das iPhone will dafür einen frischen Fingertipp */
+async function abgeben(f){const l=[].concat(f);f=l[0];
+  if(HANDY&&navigator.canShare({files:l}))try{await navigator.share({files:l});return 'ok'}catch(e){if(e?.name==='AbortError')return 'weg';if(e?.name==='NotAllowedError')return 'tippen'}
+  if(l.length>1)return 'nein';
   const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);return 'ok'}
-async function ausgeben(f,fertig,ok){const r=await abgeben(f);if(r==='ok')return ok?.();if(r==='tippen')toast(fertig,()=>ausgeben(f,fertig,ok),HANDY?'Speichern':'Herunterladen',6e4)}
+async function ausgeben(f,fertig,ok,knopf=HANDY?'Speichern':'Herunterladen',sonst){const r=await abgeben(f);if(r==='ok')return ok?.();if(r==='nein')return sonst?.();if(r==='tippen')toast(fertig,()=>ausgeben(f,fertig,ok,knopf,sonst),knopf,6e4);else $('toast').hidden=true}
 const alsText=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b)});
 const alsDatei=s=>{const m=/^data:([\w.+-]+\/[\w.+-]+);base64,/.exec(String(s||'').slice(0,160));if(!m)return null;try{const t=atob(s.slice(m[0].length)),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return new Blob([u],{type:m[1]})}catch(e){return null}};
 /* Sicherung: alle Einträge, Bilder und Dateien in einer JSON-Datei. Jede Datei steht in einer eigenen Zeile,
@@ -1396,6 +1467,6 @@ else los();
 }
 
 </script>
-<!-- mein-alltag-16b1d0e4568a -->
+<!-- mein-alltag-72dbb16918a6 -->
 </body>
 </html>

@@ -24,14 +24,14 @@ V.anotizen=()=>{const x=S.anote&&get(S.anote);
     body:(x.text?sec('Text',`<p class="lang">${mitLinks(x.text)}</p><div class="btns">${cp(x.id,'text','Text kopieren')}</div>`):'')
     +(b.length?sec(b.length===1?'Bild':'Bilder',`<div class="akte quad">${b.map((y,n)=>`<button data-do="datei" data-id="${id}" data-v="${y.i}" aria-label="Bild ${n+1} groß ansehen"><span><img ${bild(y.klein||y.id)} alt=""></span></button>`).join('')}</div>`):'')
     +(d.length?sec(d.length===1?'Dokument':'Dokumente',`<ul class="list menu">${d.map(y=>`<li><button class="row" data-do="datei" data-id="${id}" data-v="${y.i}">${svg(ICON.datei)}<span><b>${esc(y.n||'Dokument')}</b><small>${[sorte(y.n),groesse(y.s)].filter(Boolean).join(', ')}</small></span>${CHEV}</button></li>`).join('')}</ul>`):'')
-    +(l.length?sec(l.length===1?'Link':'Links',`<ul class="list menu">${l.map(y=>`<li><a class="row" href="${esc(url(y.u))}" target="_blank" rel="noopener noreferrer">${svg(ICON.verweis)}<span><b>${esc(linkName(y))}</b><small>${esc(host(y.u))}</small></span>${CHEV}</a></li>`).join('')}</ul>`):'')}}
+    +(l.length?sec(l.length===1?'Link':'Links',`<ul class="list menu">${l.map(y=>`<li><a class="row" href="${esc(url(y.u))}" target="_blank" rel="noopener noreferrer">${svg(ICON.verweis)}<span><b>${esc(linkName(y))}</b><small>${esc(host(y.u))}</small></span>${CHEV}</a></li>`).join('')}</ul>`):'')+(b.length+d.length>1?packBox(`anote:${x.id}`,b.length+d.length):'')}}
   const n=of('anote').length;
   return {head:hero(n?`${pl(n,'Notiz','Notizen')} für die Arbeit`:'Was willst du dir für die Arbeit merken?','Schreib etwas auf und häng Bilder, Dokumente oder Links an. Keine Passwörter und keine Daten von Kunden.',go('anote','Neue Notiz')),
   tool:n>3||S.aq?`<div class="box"><input id="q-anote" type="search" aria-label="Notizen durchsuchen" placeholder="Suchen" autocomplete="off"></div>`:'',body:anoteCards()}};
 
 /* ---------- Anhänge in der Eingabemaske ---------- */
 /* E_.anh = Liste in der offenen Maske, E_.ids = alle Dateien, die darin vorkamen (für das Aufräumen danach) */
-const anhFeld=()=>`<div data-f="anh" class="anh" role="group" aria-label="Anhänge"><span class="lbl">Bilder, Dokumente und Links</span><ul id="f-anh"></ul><div class="chips"><input type="file" id="f-abild" accept="image/*" multiple class="vh"><label class="chip" for="f-abild">Bild</label><input type="file" id="f-adoc" multiple class="vh"><label class="chip" for="f-adoc">Dokument</label><button type="button" class="chip" data-a="link">Link</button></div></div>`;
+const anhFeld=(o={})=>`<div data-f="anh" class="anh" role="group" aria-label="Anhänge"><span class="lbl">${o.ohneLink?'Bilder und Dokumente':'Bilder, Dokumente und Links'}</span><ul id="f-anh"></ul><div class="chips"><input type="file" id="f-abild" accept="image/*" multiple class="vh"><label class="chip" for="f-abild">Bild</label><input type="file" id="f-adoc" multiple class="vh"><label class="chip" for="f-adoc">Dokument</label>${o.ohneLink?'':'<button type="button" class="chip" data-a="link">Link</button>'}</div></div>`;
 function anhSetzen(v){E_.anh=copy(Array.isArray(v)?v:[]);E_.ids??=new Set(dateien({anh:E_.x.anh}));dateien({anh:E_.anh}).forEach(i=>E_.ids.add(i));anhMalen()}
 function anhMalen(){const u=$('f-anh');if(!u)return;const X=svg('M5 5l14 14M19 5L5 19'),weg=(i,t)=>`<button type="button" data-a="weg" data-i="${i}" aria-label="${esc(t)} entfernen">${X}</button>`;
   u.innerHTML=E_.anh.map((y,i)=>y.a==='l'?`<li class="lk"><span><input data-i="${i}" data-n="u" type="url" inputmode="url" autocapitalize="off" autocomplete="off" maxlength="2000" aria-label="Link" placeholder="www.beispiel.de" value="${esc(y.u||'')}"><input data-i="${i}" data-n="n" autocomplete="off" maxlength="120" aria-label="Name für den Link" placeholder="Name, wenn du willst" value="${esc(y.n||'')}"></span>${weg(i,'Link')}</li>`
@@ -55,24 +55,25 @@ async function anhNeu(l){const E=E_,frei_=MAXANH-E.anh.length-(E.lade||0);let er
     E.lade--;if(E_!==E){setTimeout(()=>frei([...E.ids]),9000);return}
     if(y)E.anh.push(y);anhMalen()}
   if(err&&E_===E)fail(err)}
-F.anote=['Notiz',[['name','Titel','text',{max:120}],['text','Text','area',{tall:1}],['anh','Anhänge','anh'],['pin','Oben anpinnen','check']],{fix:v=>{
-  if(E_.lade)return 'Eine Datei wird noch vorbereitet. Warte kurz und tippe dann noch einmal auf Speichern.';
+/* Vor dem Speichern: noch am Laden, leere oder falsche Links */
+function anhPruefen(v){if(E_.lade)return 'Eine Datei wird noch vorbereitet. Warte kurz und tippe dann noch einmal auf Speichern.';
   v.anh=v.anh.map(y=>y.a==='l'?{...y,u:y.u.trim(),n:y.n.trim()}:y).filter(y=>y.a!=='l'||y.u||y.n);
-  const l=v.anh.find(y=>y.a==='l'&&!url(y.u));if(l)return l.u?`Der Link „${l.u.slice(0,60)}“ stimmt nicht. Richtig sieht er zum Beispiel so aus: www.beispiel.de`:`Bei „${l.n}“ fehlt der Link.`;
+  const l=v.anh.find(y=>y.a==='l'&&!url(y.u));return !l?'':l.u?`Der Link „${l.u.slice(0,60)}“ stimmt nicht. Richtig sieht er zum Beispiel so aus: www.beispiel.de`:`Bei „${l.n}“ fehlt der Link.`}
+F.anote=['Notiz',[['name','Titel','text',{max:120}],['text','Text','area',{tall:1}],['anh','Anhänge','anh'],['pin','Oben anpinnen','check']],{fix:v=>{const f=anhPruefen(v);if(f)return f;
   if(!v.name&&!v.text&&!v.anh.length)return 'Schreib etwas auf oder häng etwas an, bevor du speicherst.';v.upd=Date.now()}}];
 
 /* ---------- Anhänge ansehen ---------- */
 Object.assign(DO,{anote(id){S.anote=id;draw();scrollTo(0,0)},
   async datei(id,i){const x=get(id),y=x?.anh?.[+i];if(!y||!bildDa(y.id))return;
-    const holen=async()=>{const p=await bilder.blob(y.id);if(!p)throw 0;return new File([p],y.a==='b'?`${(y.n||'').replace(/\.\w+$/,'')||'Bild'}.jpg`:y.n||'Dokument',{type:p.type})};
-    if(y.a==='b'||endung(y.n)==='pdf')return zeigen(x,y,holen);
+    const holen=async()=>{const p=await bilder.blob(y.id);if(!p)throw 0;return new File([p],dateiName(x,y),{type:p.type})};
+    if(y.a==='b'||endung(y.n)==='pdf'||x.kind==='steuer')return zeigen(x,y,holen);
     let f;try{f=await holen()}catch(e){return toast('Die Datei lässt sich nicht öffnen.')}
     if(await abgeben(f)==='tippen')toast('Die Datei ist bereit.',()=>abgeben(f),'Öffnen',6e4)}});
-function zeigen(x,y,holen){const b=y.a==='b',t=b?titel(x):y.n;teil=holen;view.dataset.id=x.id;
-  view.innerHTML=`<div class="vkopf"><h2 id="v-title">${esc(t)}<small>${b?'Bild':'PDF'}${y.s?`, ${groesse(y.s)}`:''}</small></h2><button type="button" data-w="zu" aria-label="Schließen">${svg('M5 5l14 14M19 5L5 19')}</button></div><div class="vbild ${b?'':'pdf'}">${b?`<button type="button" data-w="zoom" aria-label="Vergrößern"><img ${bild(y.id)} alt="${esc(t)}"></button>`:'<p class="none">Die PDF wird geöffnet.</p>'}</div><div class="act">${b?'':'<button type="button" data-w="pzoom" hidden>Größer</button>'}<button type="button" data-w="save">${HANDY?'Teilen':'Herunterladen'}</button></div>`;
+function zeigen(x,y,holen){const b=y.a==='b',pdf=!b&&endung(y.n)==='pdf',st=x.kind==='steuer',t=st?stName(x):b?titel(x):y.n;teil=holen;view.dataset.id=x.id;
+  view.innerHTML=`<div class="vkopf"><h2 id="v-title">${esc(t)}<small>${b?'Bild':sorte(y.n)}${y.s?`, ${groesse(y.s)}`:''}</small></h2><button type="button" data-w="zu" aria-label="Schließen">${svg('M5 5l14 14M19 5L5 19')}</button></div><div class="vbild ${b?'':'pdf'}">${b?`<button type="button" data-w="zoom" aria-label="Vergrößern"><img ${bild(y.id)} alt="${esc(t)}"></button>`:`<p class="none">${pdf?'Die PDF wird geöffnet.':`Diese Datei zeigt die App nicht selbst an. Tippe auf ${HANDY?'Teilen':'Herunterladen'} und öffne sie in einer passenden App.`}</p>`}</div><div class="act">${pdf?'<button type="button" data-w="pzoom" hidden>Größer</button>':''}<button type="button" data-w="save">${HANDY?'Teilen':'Herunterladen'}</button>${st?'<button type="button" data-w="edit">Ändern</button>':''}</div>`;
   const box=view.querySelector('.vbild'),nein=s=>{const p=document.createElement('p');p.className='none';p.textContent=s;box.replaceChildren(p)};
   if(b)view.querySelector('img').addEventListener('error',()=>nein('Das Bild lässt sich gerade nicht laden.'));
-  view.showModal();if(!b)pdfAuf(holen,box).catch(e=>{if(box.isConnected)nein(e?.name==='PasswordException'?'Diese PDF ist mit einem Passwort geschützt. Tippe auf Teilen und öffne sie in einer anderen App.':'Diese PDF lässt sich hier nicht anzeigen. Tippe auf Teilen und öffne sie in einer anderen App.')})}
+  view.showModal();if(pdf)pdfAuf(holen,box).catch(e=>{if(box.isConnected)nein(e?.name==='PasswordException'?'Diese PDF ist mit einem Passwort geschützt. Tippe auf Teilen und öffne sie in einer anderen App.':'Diese PDF lässt sich hier nicht anzeigen. Tippe auf Teilen und öffne sie in einer anderen App.')})}
 
 /* PDF anzeigen: PDF.js liegt im Ordner pdf/ und wird erst geladen, wenn du eine PDF öffnest.
    Gezeichnet werden nur die Seiten in der Nähe, damit auch lange Dokumente in den Speicher passen. */

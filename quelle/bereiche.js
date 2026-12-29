@@ -7,7 +7,7 @@ const TABS={
   arbeit:[['urlaub','Urlaub'],['archiv','Archiv'],['anotizen','Notizen'],['lernplan','Lernplan'],['wissen','Fachwissen'],['vorlagen','Vorlagen']],
   mehr:[]
 };
-const WO={start:'Mein Alltag',alltag:'Alltag',haushalt:'Haushalt',finanzen:'Finanzen',arbeit:'Arbeit',mehr:'Mehr'}, UNTER={haushalt:'mehr',ansicht:'mehr'};
+const WO={start:'Mein Alltag',alltag:'Alltag',haushalt:'Haushalt',finanzen:'Finanzen',arbeit:'Arbeit',mehr:'Mehr'}, UNTER={haushalt:'mehr',ansicht:'mehr',steuern:'mehr'};
 const NAV=['start','alltag','finanzen','arbeit','mehr'];
 Object.assign(ICON,{
   alltag:ICON.aufgaben,
@@ -24,7 +24,7 @@ Object.assign(ICON,{
   lernplan:'M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20',
   ansicht:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5'
 });
-const AREA={ansicht:'ansicht'};WO.ansicht='Einstellungen';for(const a in TABS){AREA[a]??=a;TABS[a].forEach(t=>AREA[t[0]]=a)}
+const AREA={ansicht:'ansicht',steuern:'steuern'};WO.ansicht='Einstellungen';WO.steuern='Steuern';for(const a in TABS){AREA[a]??=a;TABS[a].forEach(t=>AREA[t[0]]=a)}
 const cfg=()=>get('cfg')||{};
 const setCfg=p=>merge('cfg',{kind:'cfg'},p);
 
@@ -192,8 +192,9 @@ V.lernplan=()=>{const P=get('lernplan')||{},all=of('learn').sort((a,b)=>(a.pos||
 const tiles=a=>`<div class="areas">${a.map(x=>`<a href="#${x[0]}">${svg(ICON[x[0]])}<span><b>${x[1]}</b><small>${x[2]}</small></span></a>`).join('')}</div>`;
 const menu=a=>`<ul class="list menu">${a.map(x=>`<li><a class="row" href="#${x[0]}">${svg(ICON[x[0]])}<span><b>${x[1]}</b><small>${x[2]}</small></span>${CHEV}</a></li>`).join('')}</ul>`;
 V.mehr=()=>{const n=(k,a,b,f=()=>1)=>{const c=of(k).filter(f).length;return c?pl(c,a,b):''},ca=cares()[0],m=Object.values(get('essensplan')?.days||{}).filter(x=>x?.name).length;
-  return {head:hero('Mehr','Haushalt und Einstellungen.'),
+  return {head:hero('Mehr','Haushalt, Steuern und Einstellungen.'),
   body:`<div class="cols">`+sec('Haushalt',menu([['einkauf','Einkaufsliste',n('shop','Artikel','Artikel',x=>x.on&&!x.done)||'Liste ist leer'],['essensplan','Essensplan',m?`${pl(m,'Tag','Tage')} geplant`:'Noch nichts geplant'],['tiefkuehl','Tiefkühlfach',n('frz','Sache','Sachen')||'Noch leer'],['wartung','Putzen und Wartung',ca?.d?`${esc(ca.x.name)} ${inT(diff(ca.d))}`:'Noch nichts eingetragen'],['projekte','Projekte und Anschaffungen',[n('proj','Projekt','Projekte',x=>x.stage!=='fertig'),n('buy','Anschaffung','Anschaffungen',x=>!x.done)].filter(Boolean).join(', ')||'Nichts offen']]))
+  +sec('Steuern',menu([['steuern','Steuerunterlagen',n('steuer','Unterlage','Unterlagen')||'Belege nach Jahren sammeln']]))
   +sec('App',menu([['ansicht','Einstellungen','Farben, Namen, Sicherung']]))+'</div>'}};
 V.ansicht=()=>{const c=cfg(),lk=c.look||'nacht',md=c.mode||'auto';
   return {head:hero('Einstellungen','Farben, Namen und Sicherung.'),
