@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '%SKRIPT%'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Mein Alltag</title>
+<meta name="description" content="Persönlicher Alltagsplaner, der ohne Internet läuft und alles nur auf dem eigenen Gerät speichert.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0b1f4b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mein Alltag">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="bild/icon-192.png">
+<link rel="apple-touch-icon" href="bild/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="inst" hidden>
+  <img src="bild/icon-180.png" alt="">
+  <h1>Hol dir die App auf den Home-Bildschirm</h1>
+  <p>Danach öffnest du sie wie jede andere App, auch ohne Internet. Trag hier im Browser noch nichts ein.</p>
+  <ol>
+    <li><span>Tippe auf <b>Teilen</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l4-4 4 4M12 3v12M8 10H5.500v11h13V10H16"/></svg><small>Siehst du das Zeichen nicht, tippe zuerst auf die drei Punkte.</small></span></li>
+    <li><span>Wähle <b>Zum Home-Bildschirm</b><small>Schieb die Liste dafür nach oben oder tippe auf „Mehr“. Fehlt der Punkt, öffne diese Seite in Safari.</small></span></li>
+    <li><span>Tippe auf <b>Hinzufügen</b><small>Steht dort „Als Web-App öffnen“, lass es eingeschaltet.</small></span></li>
+    <li><span>Öffne <b>Mein Alltag</b> über das neue Symbol<small>Beim ersten Mal brauchst du dafür noch Internet.</small></span></li>
+  </ol>
+  <button type="button" id="trotzdem">Ohne Installation im Browser benutzen</button>
+</section>
+<main id="app">
+  <div id="top"><div class="in"><span id="wo"></span><span id="state"></span></div></div>
+  <header id="head"><div class="in"><h1>Mein Alltag</h1><p id="wait">Deine Daten werden geladen.</p></div></header>
+  <div id="sub"></div>
+  <div id="tool" class="in"></div>
+  <div id="body" class="in"></div>
+</main>
+<nav id="nav" aria-label="Schnellzugriff"></nav>
+<dialog id="dlg" aria-labelledby="f-title"><form id="form" novalidate></form></dialog>
+<dialog id="view" aria-labelledby="v-title"></dialog>
+<input id="cam" type="file" accept="image/*" class="vh" tabindex="-1" aria-hidden="true">
+<div id="toast" role="status" hidden><span></span><button type="button">Rückgängig</button></div>
+<script src="app.js"></script>
+</body>
+</html>

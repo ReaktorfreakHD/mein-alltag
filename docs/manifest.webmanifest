@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Mein Alltag",
+  "short_name": "Mein Alltag",
+  "description": "Persönlicher Alltagsplaner, der ohne Internet läuft.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1f4b",
+  "theme_color": "#0b1f4b",
+  "icons": [
+    {"src": "bild/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "bild/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "bild/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
