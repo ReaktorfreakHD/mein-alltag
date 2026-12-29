@@ -1,7 +1,7 @@
 
 /* ---------- Speicher auf dem Gerät ---------- */
 /* Alles liegt in der Datenbank des Browsers (IndexedDB) auf diesem Gerät:
-   daten = Einträge, bilder = Scans, info = letzte Sicherung und Ähnliches. Es gibt keinen Server. */
+   daten = Einträge, bilder = Scans und Anhänge, info = letzte Sicherung und Ähnliches. Es gibt keinen Server. */
 const zufall=()=>Date.now().toString(36)+'-'+[...crypto.getRandomValues(new Uint8Array(9))].map(b=>(b%36).toString(36)).join('');
 let idb=null;
 const dbAuf=()=>idb??=new Promise((ok,no)=>{const r=indexedDB.open('mein-alltag',1);
@@ -20,7 +20,7 @@ const lager={doc:id=>({
   delete:async()=>{await vorgang('daten','readwrite',s=>s.delete(id));melden()}})};
 async function alles(s){const [k,v]=await Promise.all([vorgang(s,'readonly',t=>t.getAllKeys()),vorgang(s,'readonly',t=>t.getAll())]);return k.map((x,i)=>[x,v[i]])}
 
-/* Notizen der App über sich selbst: start, geaendert, sicherung, ruhe, bereit */
+/* Notizen der App über sich selbst: start, geaendert, sicherung, ruhe, bereit, laeuft (Einspielen begonnen) */
 let inf={};
 const merk=(k,v)=>{inf[k]=v;return vorgang('info','readwrite',s=>s.put(v,k)).catch(()=>{})};
 
@@ -47,25 +47,36 @@ async function abgeben(f){
   const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);return 'ok'}
 async function ausgeben(f,fertig,ok){const r=await abgeben(f);if(r==='ok')return ok?.();if(r==='tippen')toast(fertig,()=>ausgeben(f,fertig,ok),HANDY?'Speichern':'Herunterladen',6e4)}
 const alsText=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b)});
-const alsBild=s=>{const m=/^data:(image\/(?:jpeg|png|webp));base64,/.exec(String(s||'').slice(0,40));if(!m)return null;try{const t=atob(s.slice(m[0].length)),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return new Blob([u],{type:m[1]})}catch(e){return null}};
-/* Sicherung: alle Einträge und alle Bilder in einer Datei */
-async function sicherung(){const e=[...raw].filter(([,d])=>!(d.kind==='scan'&&d.weg)).map(([id,daten])=>({id,daten})),t=[JSON.stringify({app:'Mein Alltag',fassung:2,stand:new Date().toISOString(),eintraege:e}).slice(0,-1)+',"bilder":{'];let n=0;
-  for(const {daten:d} of e)if(d.kind==='scan')for(const i of new Set([d.bild,d.klein]))if(bildDa(i)){const b=await bilder.blob(i);if(b)t.push(`${n++?',':''}"${i}":${JSON.stringify(await alsText(b))}`)}
-  return {n:e.length,f:new File([...t,'}}'],`mein-alltag-sicherung-${iso(day0())}.json`,{type:'application/json'})}}
-async function restore(file){let f;try{f=JSON.parse(await file.text());if(!Array.isArray(f.eintraege))throw 0}catch(e){return toast('Das ist keine Sicherung dieser App.')}
-  const leer=!inhalt(),pics=f.bilder&&typeof f.bilder==='object'?f.bilder:{},da=new Set(await bilder.ids().catch(()=>[]));
+const alsDatei=s=>{const m=/^data:([\w.+-]+\/[\w.+-]+);base64,/.exec(String(s||'').slice(0,160));if(!m)return null;try{const t=atob(s.slice(m[0].length)),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return new Blob([u],{type:m[1]})}catch(e){return null}};
+/* Sicherung: alle Einträge, Bilder und Dateien in einer JSON-Datei. Jede Datei steht in einer eigenen Zeile,
+   damit das Einspielen sie einzeln lesen kann und der Speicher vom Handy auch bei vielen Anhängen reicht. */
+async function sicherung(){const e=[...raw].filter(([,d])=>!(d.kind==='scan'&&d.weg)).map(([id,daten])=>({id,daten})),t=[JSON.stringify({app:'Mein Alltag',fassung:2,stand:new Date().toISOString(),eintraege:e}).slice(0,-1)+',"bilder":{\n'];let n=0;
+  for(const i of new Set(e.flatMap(x=>dateien(x.daten)))){const b=await bilder.blob(i);if(b)t.push(new Blob([`${n++?',\n':''}"${i}":"`,await alsText(b),'"']))}
+  return {n:e.length,f:new File([...t,'\n}}'],`mein-alltag-sicherung-${iso(day0())}.json`,{type:'application/json'})}}
+async function* zeilen(f){let rest=[];const dec=a=>new Blob(a).text();
+  for(let o=0;o<f.size;o+=4e6){const u=new Uint8Array(await f.slice(o,o+4e6).arrayBuffer());let s=0;for(let i;(i=u.indexOf(10,s))>=0;s=i+1){rest.push(u.subarray(s,i));yield await dec(rest);rest=[]}rest.push(u.subarray(s))}
+  if(rest.length)yield await dec(rest)}
+async function restore(file){let f,strom=null;
+  try{const z=zeilen(file),kopf=(await z.next()).value||'';if(/"bilder":\{$/.test(kopf)){f=JSON.parse(kopf+'}}');strom=z}else f=JSON.parse(await file.text());if(!Array.isArray(f.eintraege))throw 0}
+  catch(e){return toast('Das ist keine Sicherung dieser App.')}
+  const leer=!inhalt(),da=new Set(await bilder.ids().catch(()=>[]));
   const a=f.eintraege.filter(x=>x&&typeof x.id==='string'&&/^[\w.~:@+-]{1,200}$/.test(x.id)&&x.daten&&typeof x.daten==='object'&&typeof x.daten.kind==='string'&&!(x.daten.kind==='scan'&&x.daten.weg));
   /* Einstellungen: nur ergänzen, was hier noch nicht gewählt ist */
   const c=a.find(x=>x.id==='cfg');if(c&&raw.has('cfg')){const p=Object.fromEntries(Object.entries(c.daten).filter(([k])=>!(k in raw.get('cfg'))));if(Object.keys(p).length)await patch('cfg',p)}
-  const neu=a.filter(x=>!raw.has(x.id)),ist=[];let ohne=0;
-  if(neu.length)toast('Die Sicherung wird eingespielt.');
-  const eins=async x=>{const d=x.daten;if(d.kind==='scan'){
-      const b=bildDa(d.bild)&&(da.has(d.bild)||alsBild(pics[d.bild]));if(!b){ohne++;return}
-      try{for(const i of new Set([d.bild,d.klein]))if(bildDa(i)&&!da.has(i)){const y=alsBild(pics[i]);if(y){await bilder.put(i,y);da.add(i)}}}catch(e){ohne++;return}}
+  const neu=a.filter(x=>!raw.has(x.id)),ist=[],soll=new Set(neu.flatMap(x=>dateien(x.daten)));let ohne=0,weg=0,voll=false;
+  if(neu.length)toast('Die Sicherung wird eingespielt. Lass die App so lange offen.',null,'',6e5);
+  /* zuerst die Dateien, dann die Einträge dazu */
+  if(soll.size){await merk('laeuft',Date.now());
+    const rein=async(i,s)=>{if(voll||!soll.has(i)||da.has(i))return;const b=alsDatei(s);if(b)try{await bilder.put(i,b);da.add(i)}catch(e){voll=e?.code==='quota_exceeded'}};
+    try{if(strom)for await(const l of strom){const m=/^"([\w-]{4,80})":"/.exec(l.slice(0,100));if(m)await rein(m[1],l.slice(m[0].length,l.lastIndexOf('"')))}
+      else for(const i of soll)await rein(i,f.bilder?.[i])}catch(e){}}
+  const eins=async x=>{let d=x.daten;if(d.kind==='scan'&&!da.has(d.bild)){ohne++;return}
+    if(Array.isArray(d.anh)){const g=d.anh.filter(y=>y&&typeof y==='object'&&(y.a==='l'||da.has(y.id)));weg+=d.anh.length-g.length;d={...d,anh:g}}
     if(await put(x.id,d))ist.push(x.id)};
   for(let i=0;i<neu.length;i+=5)await Promise.all(neu.slice(i,i+5).map(eins));
-  if(leer&&ist.length)merk('sicherung',Date.now());
-  const alt=a.length-neu.length;toast(`${pl(ist.length,'Eintrag','Einträge')} eingespielt${alt?`, ${alt} waren schon da`:''}.${ohne?` ${pl(ohne,'Scan fehlt','Scans fehlen')}, weil das Bild nicht in der Datei ist.`:''}`,ist.length?()=>ist.forEach(kill):null)}
+  if(soll.size)merk('laeuft',0);if(leer&&ist.length)merk('sicherung',Date.now());
+  const alt=a.length-neu.length,fehlt=[ohne&&pl(ohne,'Scan','Scans'),weg&&pl(weg,'Anhang','Anhänge')].filter(Boolean).join(' und ');
+  toast(`${pl(ist.length,'Eintrag','Einträge')} eingespielt${alt?`, ${alt} waren schon da`:''}.${fehlt?` ${fehlt} ${ohne+weg===1?'fehlt':'fehlen'}, weil ${voll?'auf dem Gerät kein Platz mehr ist':'die Dateien nicht in der Sicherung sind'}.`:''}`,ist.length?()=>ist.forEach(kill):null)}
 const inhalt=()=>docs?docs.filter(x=>x.kind!=='cfg'&&x.kind!=='log').length:0;
 /* Erinnerung: nach einer Woche ohne Sicherung, danach alle 30 Tage, aber nur wenn sich etwas geändert hat */
 const sicherAlt=()=>Math.floor((Date.now()-(inf.sicherung||inf.start||Date.now()))/864e5);

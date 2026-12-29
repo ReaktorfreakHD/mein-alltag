@@ -10,6 +10,8 @@ Persönlicher Alltagsplaner für den Home-Bildschirm: Aufgaben, Kalender, Listen
 
 - `quelle/`: Quelltext
 - `bauen.py`: setzt daraus die fertige App zusammen (`python3 bauen.py`)
-- `index.html`, `sw.js`, `manifest.webmanifest`, `bild/`, `schrift/`: fertige App, nicht von Hand ändern
+- `index.html`, `sw.js`, `manifest.webmanifest`, `bild/`, `schrift/`, `pdf/`: fertige App, nicht von Hand ändern
+
+PDF-Anzeige: [PDF.js](https://mozilla.github.io/pdf.js/) 4.10.38 von Mozilla, unverändert (`pdf.min.mjs` und `pdf.worker.min.mjs` aus `legacy/build`), Apache License 2.0, siehe `pdf/LICENSE`.
 
 Schrift: Red Hat Display und Red Hat Text, SIL Open Font License, siehe `schrift/OFL.txt`.

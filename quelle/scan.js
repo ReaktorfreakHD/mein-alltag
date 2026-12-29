@@ -10,7 +10,7 @@ V.archiv=()=>{const all=scans(),f=SART[S.art]&&all.some(x=>x.art===S.art)?S.art:
   return {head:hero(all.length?`${pl(all.length,'Scan','Scans')} im Archiv`:'Dein Archiv ist noch leer',all.length?'Nach Monat sortiert. Tippe auf ein Blatt, um es groß zu sehen.':'Fotografiere einen Urlaubsantrag oder Stundenzettel. Er liegt dann hier unter dem passenden Monat.',`<div class="btns"><button class="go" data-do="scan" data-id="antrag">Urlaubsantrag scannen</button><button class="go alt" data-do="scan" data-id="zettel">Stundenzettel scannen</button></div>`),
   tool:new Set(all.map(x=>x.art)).size>1?`<div class="box"><div class="chips filter" style="margin-top:0">${[['','Alle'],['antrag',SART.antrag[1]],['zettel',SART.zettel[1]]].map(([k,t])=>`<button class="chip" data-do="art" data-id="${k}" aria-pressed="${k===f}">${t}</button>`).join('')}</div></div>`:'',
   body:Y.map(y=>sec(String(y),`<div class="akte">${a.filter(x=>+x.y===y).map(x=>`<button data-do="show" data-id="${esc(x.id)}"><span><img ${bild(x.klein||x.bild)} alt=""></span><b>${MON[x.m-1]||'Ohne Monat'}</b><small>${[SART[x.art]?.[0]||'Scan',esc(x.note||'')].filter(Boolean).join(', ')}</small></button>`).join('')}</div>`)).join('')}};
-$('app').addEventListener('error',e=>{if(e.target.matches?.('.akte img'))e.target.remove()},true);
+$('app').addEventListener('error',e=>{if(e.target.matches?.('.akte img,.mini img'))e.target.remove()},true);
 
 /* ---------- Bild bearbeiten: Blatt finden, gerade ziehen, aufhellen ---------- */
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
@@ -100,20 +100,25 @@ function scanForm(src,art){const t=day0(),d=art==='zettel'&&t.getDate()<=10?at(-
   pic();pts();dlg.scrollTop=0}
 
 /* ---------- Ansehen und löschen ---------- */
-const view=$('view');
+const view=$('view');let teil=null; /* liefert die Datei, die gerade angezeigt wird */
 /* Löschen: erst ausblenden, nach der Rückgängig-Zeit Bild und Eintrag endgültig entfernen */
 async function bin(id){const x=get(id);if(x&&await patch(id,{weg:Date.now()})){toast(`${x.name||'Scan'} gelöscht`,()=>patch(id,{weg:0}));setTimeout(()=>leeren(id),9000)}}
 async function leeren(id){const x=raw.get(id);if(!x?.weg)return;try{for(const i of [x.klein,x.bild])if(bildDa(i))await bilder.delete(i);await kill(id)}catch(e){}}
-/* Beim Start: gelöschte Scans zu Ende löschen und Bilder entfernen, zu denen seit einem Tag kein Eintrag gehört */
-async function aufraeumen(){for(const x of of('scan'))if(x.weg&&Date.now()-x.weg>6e4)await leeren(x.id);
-  try{const gut=new Set([...raw.values()].filter(d=>d.kind==='scan').flatMap(d=>[d.bild,d.klein]));for(const i of await bilder.ids())if(!gut.has(i)&&Date.now()-parseInt(i,36)>864e5)await bilder.delete(i)}catch(e){}}
-function show(id){const x=get(id);if(!x)return;
+/* Nummern aller Bilder und Dateien, die zu einem Eintrag gehören */
+const dateien=d=>(d.kind==='scan'?[d.bild,d.klein]:Array.isArray(d.anh)?d.anh.flatMap(a=>a?[a.id,a.klein]:[]):[]).filter(bildDa);
+const benutzt=()=>new Set([...raw.values()].flatMap(dateien));
+/* Dateien löschen, die zu keinem Eintrag mehr gehören */
+async function frei(ids){try{const gut=benutzt();for(const i of ids)if(bildDa(i)&&!gut.has(i))await bilder.delete(i)}catch(e){}}
+/* Beim Start: gelöschte Scans zu Ende löschen und Dateien entfernen, zu denen seit einem Tag kein Eintrag gehört */
+async function aufraeumen(){if(Date.now()-(inf.laeuft||0)<36e5)return;for(const x of of('scan'))if(x.weg&&Date.now()-x.weg>6e4)await leeren(x.id);
+  try{await frei((await bilder.ids()).filter(i=>Date.now()-parseInt(i,36)>864e5))}catch(e){}}
+function show(id){const x=get(id);if(!x)return;teil=async()=>{const p=await bilder.blob(x.bild);if(!p)throw 0;return new File([p],`${SART[x.art]?.[0]||'Scan'}-${x.y}-${String(x.m).padStart(2,'0')}.jpg`,{type:p.type})};
   view.innerHTML=`<div class="vkopf"><h2 id="v-title">${esc(SART[x.art]?.[0]||'Scan')}<small>${esc(scanMon(x))}</small></h2><button type="button" data-w="zu" aria-label="Schließen">${svg('M5 5l14 14M19 5L5 19')}</button></div><div class="vbild"><button type="button" data-w="zoom" aria-label="Vergrößern"><img ${bild(x.bild)} alt="${esc(scanName(x))}"></button></div>${x.note?`<p class="vnote">${esc(x.note)}</p>`:''}<div class="act"><button type="button" data-w="save">${HANDY?'Teilen':'Herunterladen'}</button><button type="button" data-w="edit">Ändern</button><button type="button" class="del" data-w="del">Löschen</button></div>`;
   view.dataset.id=id;view.querySelector('img').addEventListener('error',e=>{const p=document.createElement('p');p.className='none';p.textContent='Das Bild lässt sich gerade nicht laden.';e.target.closest('.vbild').replaceChildren(p)});view.showModal()}
-view.addEventListener('click',async e=>{if(e.target===view)return view.close();const b=e.target.closest('[data-w]'),w=b?.dataset.w,id=view.dataset.id,x=get(id);if(!w)return;
+view.addEventListener('click',async e=>{if(e.target===view)return view.close();const b=e.target.closest('[data-w]'),w=b?.dataset.w,id=view.dataset.id,x=get(id);if(!w)return;if(w==='pzoom')return pdfOffen?.zoom?.();
   if(w==='zoom'){const box=b.parentElement,r=b.getBoundingClientRect(),px=e.detail?(e.clientX-r.left)/r.width:.5,py=e.detail?(e.clientY-r.top)/r.height:.2,g=box.classList.toggle('gross');b.setAttribute('aria-label',g?'Verkleinern':'Vergrößern');if(g){box.scrollLeft=px*box.scrollWidth-box.clientWidth/2;box.scrollTop=py*box.scrollHeight-box.clientHeight/2}return}
-  if(w==='save'){if(!x)return;b.disabled=true;let f;try{const p=await bilder.blob(x.bild);if(!p)throw 0;f=new File([p],`${SART[x.art]?.[0]||'Scan'}-${x.y}-${String(x.m).padStart(2,'0')}.jpg`,{type:p.type})}catch(er){b.disabled=false;view.close();return toast('Das Bild lässt sich nicht öffnen.')}
-    if(await abgeben(f)==='tippen'){view.close();toast('Das Bild ist bereit.',()=>abgeben(f),'Teilen',6e4)}b.disabled=false;return}
+  if(w==='save'){if(!teil)return;b.disabled=true;let f;try{f=await teil()}catch(er){b.disabled=false;view.close();return toast('Die Datei lässt sich nicht öffnen.')}
+    if(await abgeben(f)==='tippen'){view.close();toast('Die Datei ist bereit.',()=>abgeben(f),'Teilen',6e4)}b.disabled=false;return}
   view.close();if(w==='edit'&&x)open('scan',x);if(w==='del')bin(id)});
-view.addEventListener('close',()=>view.replaceChildren());
+view.addEventListener('close',()=>{teil=null;pdfZu();view.replaceChildren()});
 Object.assign(DO,{show,art(k){S.art=k;draw()},scan(k){camArt=k;$('cam').click()}});

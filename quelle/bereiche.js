@@ -4,7 +4,7 @@ const TABS={
   alltag:[['aufgaben','Aufgaben'],['termine','Kalender'],['gewohnheiten','Gewohnheiten'],['notizen','Notizen'],['listen','Listen'],['geburtstage','Geburtstage']],
   haushalt:[['einkauf','Einkaufsliste'],['essensplan','Essensplan'],['tiefkuehl','Tiefkühlfach'],['wartung','Putzen'],['projekte','Projekte']],
   finanzen:[['finanzen','Übersicht'],['budget',()=>esc(konto2())],['fixkosten','Fixkosten'],['kalender','Abbuchungen'],['vertraege','Verträge'],['schulden','Schulden'],['sparziele','Sparziele'],['einnahmen','Einnahmen']],
-  arbeit:[['urlaub','Urlaub'],['archiv','Archiv'],['lernplan','Lernplan'],['wissen','Fachwissen'],['vorlagen','Vorlagen']],
+  arbeit:[['urlaub','Urlaub'],['archiv','Archiv'],['anotizen','Notizen'],['lernplan','Lernplan'],['wissen','Fachwissen'],['vorlagen','Vorlagen']],
   mehr:[]
 };
 const WO={start:'Mein Alltag',alltag:'Alltag',haushalt:'Haushalt',finanzen:'Finanzen',arbeit:'Arbeit',mehr:'Mehr'}, UNTER={haushalt:'mehr',ansicht:'mehr'};
@@ -199,9 +199,9 @@ V.ansicht=()=>{const c=cfg(),lk=c.look||'nacht',md=c.mode||'auto';
   return {head:hero('Einstellungen','Farben, Namen und Sicherung.'),
   body:sec('Farben',`<div class="welt">${WELT.map(w=>`<button data-do="look" data-id="${w[0]}" aria-pressed="${w[0]===lk}"><span style="background:${w[2]}"><i style="background:${w[3]}"></i><i style="background:${w[4]}"></i></span>${w[1]}</button>`).join('')}</div>`)
   +sec('Hell oder dunkel',`<div class="chips filter">${[['auto','Wie das Gerät'],['hell','Hell'],['dunkel','Dunkel']].map(m=>`<button class="chip" data-do="mode" data-id="${m[0]}" aria-pressed="${m[0]===md}">${m[1]}</button>`).join('')}</div>`)
-  +sec('Sicherung',`<div class="btns"><button class="chip" data-do="backup">Sicherung erstellen</button>${einspielen}</div>`,'',`${inf.sicherung?`Letzte Sicherung: ${rel(new Date(inf.sicherung)).toLowerCase()==='heute'?'heute':long(new Date(inf.sicherung))}.`:'Du hast noch keine Sicherung.'} Die Datei enthält alle Einträge und Scans und hat kein Passwort. Speichere sie am besten in iCloud Drive oder auf deinem Computer. Beim Einspielen kommt nur dazu, was fehlt.`)
+  +sec('Sicherung',`<div class="btns"><button class="chip" data-do="backup">Sicherung erstellen</button>${einspielen}</div>`,'',`${inf.sicherung?`Letzte Sicherung: ${rel(new Date(inf.sicherung)).toLowerCase()==='heute'?'heute':long(new Date(inf.sicherung))}.`:'Du hast noch keine Sicherung.'} Die Datei enthält alle Einträge, Scans und Anhänge und hat kein Passwort. Speichere sie am besten in iCloud Drive oder auf deinem Computer. Beim Einspielen kommt nur dazu, was fehlt.`)
   +sec('Namen deiner Konten',list([row({id:'cfg',name:konto1()},'Für Gehalt und Fixkosten','','konten'),row({id:'cfg',name:konto2()},'Für Lebensmittel, Freizeit und Ähnliches','','konten')]))
-  +sec('Diese App',`<p class="sub">${bereit?'Sie ist auf diesem Gerät gespeichert und läuft ohne Internet.':'Sie wird noch auf diesem Gerät gespeichert. Lass sie kurz mit Internet offen.'} Deine Einträge und Scans verlassen das Gerät nur, wenn du sie selbst teilst. Fassung vom ${FASSUNG}.</p>`)}};
+  +sec('Diese App',`<p class="sub">${bereit?'Sie ist auf diesem Gerät gespeichert und läuft ohne Internet.':'Sie wird noch auf diesem Gerät gespeichert. Lass sie kurz mit Internet offen.'} Deine Einträge, Scans und Anhänge verlassen das Gerät nur, wenn du sie selbst teilst. Fassung vom ${FASSUNG}.</p>`)}};
 
 /* ---------- Eingabemasken: Wichtiges zuerst, more:1 klappt erst bei Bedarf auf ---------- */
 const URLF=['url','Link','text',{ph:'https://',max:500,more:1}],NOTE=['note','Notiz','area',{more:1}],PRI=['prio','Priorität','seg',{o:[['h','Wichtig'],['','Normal'],['n','Niedrig']],def:'',more:1}],REPF=['rep','Wiederholen','sel',{o:opt(REP).sort((a,b)=>a[0]?b[0]?0:1:-1),def:'',more:1}];

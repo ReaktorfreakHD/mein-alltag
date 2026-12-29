@@ -216,6 +216,24 @@ a{color:inherit}
 .vbild.gross button{width:260%;height:auto;cursor:zoom-out}.vbild.gross img{width:100%;max-width:none;max-height:none}
 .vbild .none{padding:20px}.vnote{overflow-wrap:anywhere;white-space:pre-line;max-height:5.5em;overflow:auto}
 
+/* Notizen für die Arbeit: Anhänge */
+.mini{display:flex;gap:6px;margin-top:10px}.mini i{flex:none;width:56px;height:56px;border-radius:8px;overflow:hidden;background:var(--panel)}
+.mini img,.anh li img{display:block;width:100%;height:100%;object-fit:cover}
+.lang{margin-top:14px;white-space:pre-line;overflow-wrap:anywhere}.lang a{color:var(--hot);text-underline-offset:3px}
+.akte.quad{grid-template-columns:repeat(auto-fill,minmax(min(30%,120px),1fr));gap:10px}.akte.quad button>span{aspect-ratio:1;margin:0}.akte.quad img{object-position:center}
+.menu button.row{width:100%}
+.anh .lbl{font-weight:500;font-size:15px}.anh .chips{margin-top:8px}
+.anh ul{list-style:none;margin:0;padding:0}.anh ul:not(:empty){margin-top:8px;border-top:1px solid var(--line)}
+.anh li{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 0;border-bottom:1px solid var(--line)}
+.anh li>i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:8px;background:var(--tint);overflow:hidden}
+.anh li svg{width:24px;height:24px;fill:none;stroke:var(--hot);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.anh li>span{flex:1}.anh li b{display:block;font-weight:500;line-height:1.3;overflow-wrap:anywhere}.anh li small{font-size:14px;color:var(--soft)}
+.anh li>button{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:-10px}.anh li>button svg{width:18px;height:18px;stroke:var(--soft);stroke-width:2.4}
+.anh .lk{align-items:flex-start;padding:10px 0}.anh .lk>span{display:grid;gap:8px}#form .anh .lk input{margin:0}.anh .lade{color:var(--soft)}
+.vbild.pdf{background:var(--line)}.vbild.pdf .none{padding:20px}
+.seiten{display:grid;gap:10px;padding:10px;width:100%}.seiten.weit{width:210%}
+.seiten>div{background:#fff;box-shadow:0 1px 4px #0003}.seiten canvas{display:block;width:100%;height:100%}
+
 /* Wasser, Texte, Farben */
 .water{display:flex;align-items:center;gap:8px;min-height:62px;border-bottom:1px solid var(--line)}
 .water span{flex:1}.water b{display:block;font-weight:500}.water small{font-size:14px;color:var(--soft)}
@@ -305,7 +323,8 @@ nav a:nth-child(3) svg{width:40px;height:40px;margin:0;padding:9px;box-shadow:no
 }
 
 /* Ränder des Geräts: Aussparung oben, Strich unten, Querformat */
-:root{--so:env(safe-area-inset-top,0px);--su:env(safe-area-inset-bottom,0px);--sl:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+/* oben etwas mehr als nötig: Das iPhone lässt den Inhalt direkt unter der Uhr verschwimmen */
+:root{--so:calc(env(safe-area-inset-top,0px)*1.15);--su:env(safe-area-inset-bottom,0px);--sl:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:var(--so);background:var(--head);z-index:6}
 #top{padding-top:var(--so)}#sub:not(:empty){top:var(--so)}#state.bad{top:calc(8px + var(--so))}
 .in{padding-inline:max(5vw,18px,var(--sl))}

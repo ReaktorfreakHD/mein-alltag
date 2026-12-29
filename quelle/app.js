@@ -47,7 +47,7 @@ const when=d=>`<span class="when ${diff(d)<=0?'now':''}">${rel(d)}</span>`;
 const monday=d=>plus(d,-((d.getDay()+6)%7));
 
 /* ---------- Daten ---------- */
-let docs=null, raw=new Map(), col=null, note='', S={off:0,som:0,q:'',cal:0,day:'',cat:'',list:'',k:'',all:false};
+let docs=null, raw=new Map(), col=null, note='', S={off:0,som:0,q:'',cal:0,day:'',cat:'',list:'',k:'',all:false,aq:'',anote:''};
 const MONEY={in:1,fix:1,move:1,save:1};
 function norm(id,d){const x={...d,id,name:String(d.name??'')};
   if(MONEY[d.kind]){x.amount=Math.max(0,+d.amount||0);x.every=[1,3,6,12].includes(+d.every)?+d.every:1;x.month=Math.min(12,Math.max(1,+d.month||1));x.day=Math.min(31,Math.max(0,+d.day||0));x.cat=String(d.cat??'')}
@@ -258,9 +258,9 @@ function draw(){const k=tab(),a=AREA[k],top=UNTER[a]||a;
   const v=V[k](),t=TABS[a]||[];
   set('head',v.head);set('sub',t.length?`<div class="in tabs">${t.map(([h,n])=>`<a href="#${h}" ${h===k?'aria-current="page"':''}>${typeof n==='function'?n():n}</a>`).join('')}</div>`:'');
   set('tool',v.tool||'');set('body',v.body);
-  for(const [i,n] of [['q-note','q'],['q-know','k']])if($(i)&&$(i).value!==S[n])$(i).value=S[n]}
+  for(const [i,n] of [['q-note','q'],['q-know','k'],['q-anote','aq']])if($(i)&&$(i).value!==S[n])$(i).value=S[n]}
 function edges(){const p=document.querySelector('.tabs');if(p){p.classList.toggle('l',p.scrollLeft>4);p.classList.toggle('r',p.scrollLeft+p.clientWidth<p.scrollWidth-4)}}
-function route(){Object.assign(S,{day:'',list:'',all:false});draw();scrollTo(0,0);const a=document.querySelector('.tabs [aria-current]');if(a){const p=a.parentElement;p.scrollLeft=a.offsetLeft-p.offsetLeft-(p.clientWidth-a.offsetWidth)/2}edges()}
+function route(){Object.assign(S,{day:'',list:'',all:false,anote:''});draw();scrollTo(0,0);const a=document.querySelector('.tabs [aria-current]');if(a){const p=a.parentElement;p.scrollLeft=a.offsetLeft-p.offsetLeft-(p.clientWidth-a.offsetWidth)/2}edges()}
 
 /* ---------- Eingabemasken ---------- */
 const opt=o=>Object.entries(o);
@@ -295,6 +295,7 @@ const val=x=>typeof x==='function'?x():x;
 let E_=null; /* offene Eingabe: {k,x,id,save,del} */
 function control([k,label,type,o={}]){const id='f-'+k,c=[o.half&&'half',o.large&&'large',o.tall&&'tall'].filter(Boolean).join(' '),ph=o.ph?` placeholder="${esc(o.ph)}"`:'';
   if(type==='seg')return `<fieldset data-f="${k}"><legend>${label}</legend><div class="seg">${o.o.map(([v,t])=>`<label><input type="radio" name="${id}" id="${id}-${v}" value="${v}">${t}</label>`).join('')}</div></fieldset>`;
+  if(type==='anh')return anhFeld();
   if(type==='check')return `<label class="check" data-f="${k}"><input type="checkbox" id="${id}">${label}</label>`;
   const inner=type==='sel'?`<select id="${id}">${val(o.o).map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`
     :type==='area'?`<textarea id="${id}" maxlength="20000"${ph}></textarea>`
@@ -303,8 +304,8 @@ function control([k,label,type,o={}]){const id='f-'+k,c=[o.half&&'half',o.large&
     :type==='date'||type==='time'?`<input id="${id}" type="${type}">`
     :`<input id="${id}" autocomplete="off" maxlength="${o.max||60}"${ph}${o.dl?` list="${id}-l"`:''}>${o.dl?`<datalist id="${id}-l">${o.dl().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`:''}`;
   return `<label class="${c}" data-f="${k}">${label}${inner}</label>`}
-const read=([k,,t])=>t==='seg'?form.querySelector(`[name="f-${k}"]:checked`)?.value??'':t==='check'?$('f-'+k).checked:$('f-'+k).value;
-const write=([k,,t,o={}],v)=>{if(t==='seg'){const r=$(`f-${k}-${v}`);if(r)r.checked=true}else if(t==='check')$('f-'+k).checked=!!v;
+const read=([k,,t])=>t==='seg'?form.querySelector(`[name="f-${k}"]:checked`)?.value??'':t==='check'?$('f-'+k).checked:t==='anh'?copy(E_.anh||[]):$('f-'+k).value;
+const write=([k,,t,o={}],v)=>{if(t==='seg'){const r=$(`f-${k}-${v}`);if(r)r.checked=true}else if(t==='check')$('f-'+k).checked=!!v;else if(t==='anh')anhSetzen(v);
   else if(t==='money')$('f-'+k).value=v===''||v==null||(o.z&&!+v)?'':typeof v==='number'?(o.plain||k==='now'||k==='to'||k==='zins'?n0.format(v):nf.format(v)):v;else $('f-'+k).value=v??''};
 const vals=()=>Object.fromEntries(F[E_.k][1].map(f=>[f[0],read(f)]));
 const sync=()=>{const v=vals();for(const [k,,,o={}] of F[E_.k][1])if(o.show)form.querySelector(`[data-f="${k}"]`).hidden=!o.show(v);F[E_.k][2]?.sync?.(v)};
@@ -342,7 +343,7 @@ form.addEventListener('submit',async ev=>{ev.preventDefault();const {k,x,id}=E_,
 form.addEventListener('click',e=>{const a=e.target.closest('[data-x]')?.dataset.x;if(!a)return;if(a==='more'){unfold();return}const E=E_;dlg.close();
   if(a==='del')E.del?E.del():remove(E.id,`${E.x.name||'Notiz'} gelöscht`)});
 dlg.addEventListener('click',e=>{if(e.target===dlg&&!form.querySelector('textarea'))dlg.close()});
-dlg.addEventListener('close',()=>E_=null);
+dlg.addEventListener('close',()=>{const ids=E_?.ids;E_=null;if(ids?.size)setTimeout(()=>frei([...ids]),9000)});
 dlg.addEventListener('cancel',e=>{if(E_?.busy)e.preventDefault()});
 
 /* ---------- Aktionen ---------- */
@@ -373,7 +374,7 @@ $('app').addEventListener('submit',async e=>{const k=e.target.dataset.form;if(!k
   if(k==='shop')return shop(t.split(','));
   const w=$('q-when')?.value,d=w?iso(plus(day0(),+w)):'';
   if(!await make(k==='task'?{kind:k,name:t,date:d,time:'',rep:'',note:'',prio:'',cat:S.cat||'',dom:d?+d.slice(8):0,done:false}:{kind:k,name:t,...EXTRA.li({list:S.list})})&&!i.value)i.value=t});
-$('app').addEventListener('input',e=>{if(e.target.id==='q-note'){S.q=e.target.value;set('body',noteCards())}else if(e.target.id==='q-know'){S.k=e.target.value;set('body',knowList())}});
+$('app').addEventListener('input',e=>{if(e.target.id==='q-note'){S.q=e.target.value;set('body',noteCards())}else if(e.target.id==='q-know'){S.k=e.target.value;set('body',knowList())}else if(e.target.id==='q-anote'){S.aq=e.target.value;set('body',anoteCards())}});
 $('app').addEventListener('change',e=>{if(e.target.id==='restore'){const f=e.target.files[0];e.target.value='';if(f)restore(f);return}if(e.target.id==='extra'){const v=e.target.value.trim()===''?0:parse(e.target.value);if(v>=0)merge('cfg',{kind:'cfg'},{extra:v});else toast('Hier passt nur eine Zahl, zum Beispiel 100.')}});
 addEventListener('hashchange',route);addEventListener('resize',edges);
 $('sub').addEventListener('scroll',edges,true);
